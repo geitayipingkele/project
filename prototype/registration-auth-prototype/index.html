@@ -138,7 +138,7 @@ const groups = [["基本信息",["esn","id","model","serial","name","unit","area
 const configHelp = {username:"终端连接使用的用户名。",password:"终端连接使用的密码。",interval:"填写活跃间隔并选择时间单位。"};
 const fieldsRequired=["esn","name","unit","project","product","type","model","access","method","config","node","protocol","object","location","interval"];
 const fixedFields=["esn","unit","area","product","type","method","node","zone","space","gateway","ownerName","phone"];
-function makeSeed(){
+function makeSeed({includeReplacementEnableFailure=false}={}){
   const cases=[
     ["scan","video","东辰泵房视频终端","ordinary"],
     ["api","temp","东辰一号环境探头","retry","GW-E01"],
@@ -154,12 +154,16 @@ function makeSeed(){
     ["scan","video","东辰北门视频终端","saveFailure"],
     ["scan","power","东辰泵站接入网关","ordinary","",0],
     ["scan","power","南原站内虚拟网关","ordinary","",2,"ORG-S02"],
-    ["scan","temp","南原泵站环境探头","ordinary","GW-S02",3,"ORG-S02"]
+    ["scan","temp","南原泵站环境探头","ordinary","GW-S02",3,"ORG-S02"],
+    ["mq","power","南原配电支路监测终端","disableSendFailure","GW-S02",3,"ORG-S02","2026-12-03 15:58:18"]
   ];
+  if(includeReplacementEnableFailure){
+    cases.push(["scan","power","东辰站内电能监测终端","enableFailure","",1,"ORG-E01","2026-12-03 15:56:18"]);
+  }
   const records=[],terminals={},admissions={};
-  cases.forEach(([source,model,name,scenario,gateway,accessType=1,orgId="ORG-E01"],i)=>{
+  cases.forEach(([source,model,name,scenario,gateway,accessType=1,orgId="ORG-E01",reportedAt],i)=>{
     const key="ESN26"+String(3101+i),gw=gateways[gateway],node=gw?.node || "ND-E01",catalog=modelCatalog.find(m=>m.id===model);
-    const r={key,source,model,name,scenario,gateway:gateway||"",node:source==="api"?"":node,deviceId:source==="scan"?"":"DVC-"+(7102+i),vendor:catalog.vendor,reportAt:"2026-12-03 "+String(15-Math.floor(i/5)).padStart(2,"0")+":"+String(52-(i%5)*6).padStart(2,"0")+":18",done:false,state:"禁用",disabledByTask:true,effect:null,reason:"",retryEnable:false,attempts:0};
+    const r={key,source,model,name,scenario,gateway:gateway||"",node:source==="api"?"":node,deviceId:source==="scan"?"":"DVC-"+(7102+i),vendor:catalog.vendor,reportAt:reportedAt||"2026-12-03 "+String(15-Math.floor(i/5)).padStart(2,"0")+":"+String(52-(i%5)*6).padStart(2,"0")+":18",done:false,state:"禁用",disabledByTask:true,effect:null,reason:"",retryEnable:false,attempts:0};
     if(source==="scan"){r.report={orgId,accessType,project:projects[orgId==="ORG-S02"?1:0],object:model==="video"?"泵房出入口":"水工设施",location:model==="video"?"东辰泵房北侧":orgId==="ORG-S02"?"南原监测站":"东辰监测站",channels:model==="video"?"4":""};}
     const relation=relationship(r);
     if(scenario==="ledger") terminals[key]={relation,id:"TERM-L040",name,life:"运行"};
@@ -167,6 +171,7 @@ function makeSeed(){
     if(scenario==="conflict") terminals[key]={relation:"GW-S02",id:"TERM-C620",name,life:"调试"};
     if(scenario==="disableSending"){r.state="-";r.disabledByTask=false;r.effect={action:"disable",due:Date.now()+85000,fail:false};}
     if(scenario==="disableFailure"){r.state="-";r.disabledByTask=false;r.reason="禁用失败：南向服务未返回 ACK";r.effect={action:"disableRetry",due:Date.now()+95000,fail:false};}
+    if(scenario==="disableSendFailure"){r.state="-";r.disabledByTask=false;r.reason="禁用下发失败：未能发送至南向服务";}
     if(scenario==="enableFailure"||scenario==="complete"){
       r.done=true;r.attempts=1;r.retryEnable=scenario==="enableFailure";r.state=r.retryEnable?"禁用":"启用";r.reason=r.retryEnable?"启用失败：等待 ACK 超时":"";
       const d=initialDraft(r,{});
@@ -177,7 +182,7 @@ function makeSeed(){
     }
     records.push(r);
   });
-  return {version:2,records,terminals,admissions};
+  return {version:3,records,terminals,admissions};
 }
 function relationship(r){return r.gateway||r.node;}
 function sourceGroup(r){return r.source==="scan"?"scan":"component";}
@@ -220,20 +225,31 @@ function loadStore(){
   try{
     const saved=JSON.parse(localStorage.getItem(STORAGE));
     if(Array.isArray(saved?.records)){
-      if(saved.version===2)return saved;
-      if(saved.version===1){
-        const previousKeys=new Set(saved.records.map(r=>r.key));
-        for(const r of saved.records){
-          if(r.source!=="scan")continue;
-          const orgId=Object.keys(organizations).find(id=>organizations[id].name===r.unit);
-          const previousType=formAccessNames.indexOf(r.report?.access);
-          r.report={...r.report,orgId,accessType:previousType<0?1:previousType};
-        }
-        return {...saved,version:2,records:[...saved.records,...makeSeed().records.filter(r=>!previousKeys.has(r.key))]};
-      }
+      if(saved.version===3)return saved;
+      if(saved.version===1||saved.version===2)return addNewSeedRecords(saved);
     }
   }catch{}
   return makeSeed();
+}
+function addNewSeedRecords(saved){
+  if(saved.version===1){
+    for(const r of saved.records){
+      if(r.source!=="scan")continue;
+      const orgId=Object.keys(organizations).find(id=>organizations[id].name===r.unit);
+      const previousType=formAccessNames.indexOf(r.report?.access);
+      r.report={...r.report,orgId,accessType:previousType<0?1:previousType};
+    }
+  }
+  const originalFailure=saved.records.find(r=>r.scenario==="enableFailure");
+  const seed=makeSeed({includeReplacementEnableFailure:Boolean(originalFailure&&!originalFailure.retryEnable)});
+  const savedKeys=new Set(saved.records.map(r=>r.key));
+  const added=seed.records.filter(r=>!savedKeys.has(r.key));
+  const terminals={...saved.terminals},admissions={...saved.admissions};
+  for(const r of added){
+    if(seed.terminals[r.key])terminals[r.key]=seed.terminals[r.key];
+    if(seed.admissions[r.key])admissions[r.key]=seed.admissions[r.key];
+  }
+  return {...saved,version:seed.version,records:[...saved.records,...added],terminals,admissions};
 }
 let db=loadStore(), modal=null, selected=null, page=1, perPage=10, descending=true, filter={}, toastTimer, focusBefore;
 function persist(){try{localStorage.setItem(STORAGE,JSON.stringify(db));}catch{notify("当前浏览器无法保存演示数据，刷新后将恢复样例。");}}
