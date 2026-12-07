@@ -17,12 +17,20 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}button:disabled{
 .tabbar span{background:#fff;height:31px;padding:5px 15px;border:1px solid #dbe3ec;border-bottom:0;border-radius:3px 3px 0 0;color:var(--brand);font-size:13px;display:inline-flex;align-items:center;gap:7px}.tabbar span:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--brand)}
 .main{min-width:0;padding:14px 16px 22px}
 .panel{min-width:0;background:#fff;border:1px solid #e2e8ef;border-radius:5px;box-shadow:0 2px 7px #22497005}
-.filters{padding:18px 20px;display:flex;align-items:flex-end;gap:12px 18px;flex-wrap:wrap;margin-bottom:14px}.filter{gap:8px;white-space:nowrap;color:#3c4f61;font-size:13px}
+.filters{padding:14px 20px;margin-bottom:14px}.filter{gap:8px;white-space:nowrap;color:#3c4f61;font-size:13px}
+.filter-main{display:flex;align-items:center;gap:14px;min-width:0}.filter-main .controls{flex:none;margin-left:auto}
+.basic-filters{--quick-filter-width:190px;display:flex;flex:1 1 0;min-width:0;gap:14px}
+.basic-filters>.filter{flex:0 0 var(--quick-filter-width);min-width:0}.basic-filters .filter :is(input,select){flex:1;width:0}
+.advanced-filters{margin-top:14px;padding:15px 16px 12px;border-radius:6px;background:#f1f3fd}
+.advanced-filter-fields{display:flex;flex-wrap:wrap;gap:14px 22px}.advanced-filter-fields>.filter{flex:0 1 245px;min-width:0}.advanced-filter-fields .filter :is(input,select){flex:1;width:0}
+.advanced-filter-fields>.time-filter{flex:0 1 475px;flex-wrap:wrap}.filter-range{display:flex;flex:1 1 300px;align-items:center;gap:4px;min-width:0;border:1px solid #ced9e5;border-radius:4px;background:white}
+.filter-range:focus-within{border-color:#409eff}.filter-range input{height:31px;border:0}.filter-range span{color:var(--muted)}
+.advanced-filter-footer{display:flex;justify-content:flex-end;margin-top:14px}.filter-collapse{height:29px;font-size:13px}.filter-collapse:after{content:"";width:5px;height:5px;margin-top:4px;border-top:1px solid;border-left:1px solid;transform:rotate(45deg)}
 input,select,textarea{background:white;color:var(--ink);border:1px solid #ced9e5;border-radius:4px;padding:6px 9px;min-width:0;width:100%;outline:none}
-input,select{height:33px}input:focus,select:focus,textarea:focus{border-color:#409eff}input::placeholder,textarea::placeholder{color:#95a2b0}.filter input{width:150px}.filter select{width:105px}
-.filter select.wide{width:138px}.filter-range{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.filter .filter-range input{width:187px}
+input,select{height:33px}input:focus,select:focus,textarea:focus{border-color:#409eff}input::placeholder,textarea::placeholder{color:#95a2b0}
 .btn{border:1px solid #cad5e1;border-radius:4px;padding:0 13px;height:33px;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;color:#465b6e;background:#fff}.btn:hover{color:var(--brand);border-color:#8dbbf1;background:#f6faff}
 .btn.primary{background:var(--brand);border-color:var(--brand);color:white}.btn.primary:hover{filter:brightness(.95)}.btn:disabled,.btn:disabled:hover{color:#a4afba;border-color:#dce2e9;background:#f5f7f9;filter:none}.btn.primary:disabled{background:#9fc5f2;color:white;border-color:#9fc5f2}
+.btn[aria-expanded="true"]{color:var(--brand);border-color:#c7d6fc;background:#edf1ff}
 .controls,.actions{gap:8px}.section-title:before{content:"";height:16px;width:3px;border-radius:3px;background:var(--brand);display:block}
 .text-btn{border:0;background:transparent;color:var(--brand);padding:2px 0;font-size:13px;white-space:nowrap}.text-btn:hover{text-decoration:underline}
 .table-area{overflow:auto;margin:16px 16px 0;border:1px solid var(--line);border-radius:3px}table{border-collapse:separate;border-spacing:0;table-layout:fixed;width:100%;min-width:1370px;font-size:13px}
@@ -53,9 +61,9 @@ tbody tr:nth-child(even) td{background:#f9fbfd}tbody tr:hover td{background:#f0f
 .feedback{margin:0 0 12px;background:#fff4f3;border:1px solid #f0c6c3;color:#a93831;border-radius:4px;padding:8px 11px;font-size:13px}.detail-meta{flex-wrap:wrap;gap:5px 24px;background:#f4f8fd;padding:10px 13px;border-radius:4px;font-size:13px;margin-bottom:13px}
 .detail-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 22px;margin:0 0 15px}.detail-grid dt{font-size:12px;color:#748498}.detail-grid dd{margin:3px 0 0;overflow-wrap:anywhere;color:#32495e}.case-note{font-size:13px;color:#536b80;margin:6px 0 0}.toast{position:fixed;z-index:15;top:22px;left:50%;transform:translateX(-50%);background:#f0f9f4;border:1px solid #b9dfc9;box-shadow:0 3px 12px #1b493919;color:#276745;padding:9px 18px;border-radius:5px}
 .sr{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}[hidden]{display:none!important}
-@media(max-width:1250px){.main{padding:12px 14px 16px}.filters{gap:10px 12px}.fields{gap:10px 14px}}
-@media(max-width:760px){.topbar{height:49px;padding:0 12px}.brand{font-size:16px}.brandmark{width:27px;height:27px}.shell{display:block;min-height:calc(100vh - 49px)}.sidebar{display:none}.main{padding:0 8px 12px}.crumb{height:34px}.filters{padding:11px;gap:8px}.filter input{width:145px}.filter select{width:90px}.table-area{margin:9px 9px 0}.shade{padding:5px}.dialog{max-height:calc(100dvh - 10px)}.modal-body{padding:12px}.detail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.operator{font-size:12px}}
-@media(max-width:450px){.fields,.detail-grid{grid-template-columns:1fr}.filter{gap:5px}.filter input{width:160px}.filter-range{min-width:0}.modal-foot{padding:9px}.pager{gap:6px}}
+@media(max-width:1250px){.main{padding:12px 14px 16px}.fields{gap:10px 14px}}
+@media(max-width:760px){.topbar{height:49px;padding:0 12px}.brand{font-size:16px}.brandmark{width:27px;height:27px}.shell{display:block;min-height:calc(100vh - 49px)}.sidebar{display:none}.main{padding:0 8px 12px}.crumb{height:34px}.filters{padding:11px}.filter-main,.basic-filters{gap:9px}.basic-filters{--quick-filter-width:145px}.table-area{margin:9px 9px 0}.shade{padding:5px}.dialog{max-height:calc(100dvh - 10px)}.modal-body{padding:12px}.detail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.operator{font-size:12px}}
+@media(max-width:450px){.fields,.detail-grid{grid-template-columns:1fr}.filter{gap:5px}.filter-main .controls{gap:5px}.filter-main .btn{padding-inline:8px}.filter-main .btn svg{display:none}.advanced-filters{padding-inline:10px}.modal-foot{padding:9px}.pager{gap:6px}}
 </style>
 </head>
 <body>
@@ -69,19 +77,32 @@ tbody tr:nth-child(even) td{background:#f9fbfd}tbody tr:hover td{background:#f0f
 <div class="shell"><nav class="tabbar" aria-label="当前页签"><span aria-current="page">注册拦截终端</span></nav>
 <main class="main">
 <form id="filterForm" class="panel filters">
-  <label class="filter">设备ID<input name="deviceId" placeholder="请输入设备ID" autocomplete="off"></label>
-  <label class="filter">物联标识码<input name="esn" placeholder="请输入物联标识码" autocomplete="off"></label>
-  <label class="filter">终端名称<input name="name" placeholder="请输入终端名称" autocomplete="off"></label>
-  <label class="filter">所属单位<select name="unit" class="wide"><option value="">全部</option></select></label>
-  <label class="filter">接入节点<select name="node"><option value="">全部</option></select></label>
-  <label class="filter">数据来源<select name="source" class="wide"><option value="">全部</option></select></label>
-  <label class="filter">补录状态<select name="fill"><option value="">全部</option><option>待补录</option><option>已补录</option></select></label>
-  <label class="filter">启用/禁用<select name="state"><option value="">全部</option><option>启用</option><option>禁用</option><option>-</option></select></label>
-  <div class="filter" role="group" aria-labelledby="reportTimeLabel"><span id="reportTimeLabel">最近上报时间</span><div class="filter-range"><input type="datetime-local" step="1" name="reportedFrom" aria-label="最近上报开始时间"><span aria-hidden="true">至</span><input type="datetime-local" step="1" name="reportedTo" aria-label="最近上报结束时间"></div></div>
-  <div class="controls"><button class="btn primary" type="submit"><svg class="icon"><use href="#search"/></svg>查询</button><button class="btn" type="button" id="clearFilters">重置</button></div>
+  <div class="filter-main">
+    <div class="basic-filters" id="basicFilters">
+      <label class="filter">设备ID<input name="deviceId" placeholder="请输入设备ID" autocomplete="off"></label>
+      <label class="filter">物联标识码<input name="esn" placeholder="请输入物联标识码" autocomplete="off"></label>
+      <label class="filter">终端名称<input name="name" placeholder="请输入终端名称" autocomplete="off"></label>
+      <label class="filter">所属单位<select name="unit"><option value="">全部</option></select></label>
+      <label class="filter">认证状态<select name="authStatus"><option value="">全部</option><option>已拦截</option><option>已认证</option></select></label>
+    </div>
+    <div class="controls">
+      <button class="btn primary" type="submit"><svg class="icon"><use href="#search"/></svg>查询</button>
+      <button class="btn" type="button" id="clearFilters">重置</button>
+      <button class="btn" type="button" id="toggleAdvancedFilters" aria-expanded="false" aria-controls="advancedFilters">高级筛选</button>
+    </div>
+  </div>
+  <div class="advanced-filters" id="advancedFilters" hidden>
+    <div class="advanced-filter-fields" id="advancedFilterFields">
+      <label class="filter">接入节点<select name="node"><option value="">全部</option></select></label>
+      <label class="filter">数据来源<select name="source"><option value="">全部</option></select></label>
+      <label class="filter">启用/禁用<select name="state"><option value="">全部</option><option>启用</option><option>禁用</option><option>-</option></select></label>
+      <div class="filter time-filter" role="group" aria-labelledby="reportTimeLabel"><span id="reportTimeLabel">最近上报时间</span><div class="filter-range"><input type="datetime-local" step="1" name="reportedFrom" aria-label="最近上报开始时间"><span aria-hidden="true">至</span><input type="datetime-local" step="1" name="reportedTo" aria-label="最近上报结束时间"></div></div>
+    </div>
+    <div class="advanced-filter-footer"><button class="btn filter-collapse" type="button" id="collapseAdvancedFilters">收起</button></div>
+  </div>
 </form>
 <section class="panel">
-<div class="table-area"><table aria-label="注册拦截终端"><colgroup><col style="width:7.8%"><col style="width:8.8%"><col style="width:12%"><col style="width:8%"><col style="width:8.6%"><col style="width:6.8%"><col style="width:9.4%"><col style="width:7.7%"><col style="width:6.2%"><col style="width:6.3%"><col style="width:9.8%"><col style="width:8.6%"></colgroup><thead><tr><th>设备ID</th><th>物联标识码</th><th>终端名称</th><th>物模型</th><th>所属单位</th><th>接入节点</th><th>数据来源</th><th>终端接入类型</th><th>补录状态</th><th>启用/禁用</th><th id="sortTh" aria-sort="descending"><button class="sort" id="sortTime">最近上报时间 <span id="sortArrow">↓</span></button></th><th>操作</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="table-area"><table aria-label="注册拦截终端"><colgroup><col style="width:7.8%"><col style="width:8.8%"><col style="width:12%"><col style="width:8%"><col style="width:8.6%"><col style="width:6.8%"><col style="width:9.4%"><col style="width:7.7%"><col style="width:6.2%"><col style="width:6.3%"><col style="width:9.8%"><col style="width:8.6%"></colgroup><thead><tr><th>设备ID</th><th>物联标识码</th><th>终端名称</th><th>物模型</th><th>所属单位</th><th>接入节点</th><th>数据来源</th><th>终端接入类型</th><th>认证状态</th><th>启用/禁用</th><th id="sortTh" aria-sort="descending"><button class="sort" id="sortTime">最近上报时间 <span id="sortArrow">↓</span></button></th><th>操作</th></tr></thead><tbody id="rows"></tbody></table></div>
 <div class="pager" id="pager"></div></section></main></div>
 <div id="overlay"></div><div class="toast" id="toast" role="status" hidden></div>
 <script>
@@ -218,9 +239,10 @@ let db=loadStore(), modal=null, selected=null, page=1, perPage=10, descending=tr
 function persist(){try{localStorage.setItem(STORAGE,JSON.stringify(db));}catch{notify("当前浏览器无法保存演示数据，刷新后将恢复样例。");}}
 function notify(msg){const toast=$("#toast");toast.textContent=msg;toast.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.hidden=true,2700);}
 function noteFor(r){if(r.effect?.action==="disable")return "禁用下发中";if(r.effect?.action==="enable")return "启用下发中";return r.reason;}
+function authenticationStatus(r){return r.done?"已认证":"已拦截";}
 function reportDateTime(value){const normalized=value.replace(" ","T");return normalized.length===16?normalized+":00":normalized;}
 function getFiltered(){
-  const {deviceId="",esn="",name="",unit,node,source,reportedFrom,reportedTo,fill,state}=filter;
+  const {deviceId="",esn="",name="",unit,node,source,reportedFrom,reportedTo,authStatus,state}=filter;
   const textFilters=Object.entries({deviceId,key:esn,name})
     .map(([field,value])=>[field,value.trim().toLowerCase()])
     .filter(([,value])=>value);
@@ -233,7 +255,7 @@ function getFiltered(){
         &&(!source||source===sourceGroup(record))
         &&(!reportedFrom||reported>=reportedFrom)
         &&(!reportedTo||reported<=reportedTo)
-        &&(!fill||fill===(record.done?"已补录":"待补录"))
+        &&(!authStatus||authStatus===authenticationStatus(record))
         &&(!state||state===record.state);
     })
     .sort((a,b)=>(descending?-1:1)*a.reportAt.localeCompare(b.reportAt));
@@ -241,8 +263,8 @@ function getFiltered(){
 function renderList(){
   const list=getFiltered(),pages=Math.max(1,Math.ceil(list.length/perPage));page=Math.min(Math.max(1,page),pages);
   $("#rows").innerHTML=list.slice((page-1)*perPage,page*perPage).map(r=>{
-    const note=noteFor(r),actions=[["view","查看"]];if(!r.done)actions.push(["edit","补录并注册"]);if(r.retryEnable&&!r.effect)actions.push(["enable","启用"]);
-    return '<tr data-record="'+esc(r.key)+'"><td class="table-id">'+esc(r.deviceId||"-")+'</td><td class="table-id">'+esc(r.key)+'</td><td>'+esc(r.name)+'</td><td>'+esc(catalogFor(r).name)+'</td><td>'+esc(organizations[organizationId(r)]?.name||"-")+'</td><td>'+esc(r.node||"-")+'</td><td>'+esc(sourceNames[sourceGroup(r)])+'</td><td>'+esc(accessTypeNames[accessTypeFor(r)]||"-")+'</td><td><span class="status '+(r.done?"done":"pending")+'">'+(r.done?"已补录":"待补录")+'</span></td><td><span class="statusline">'+esc(r.state)+'</span>'+(note?'<small class="state-note '+(r.reason?"error":"")+'" title="'+esc(note)+'">'+esc(note)+'</small>':"")+'</td><td class="when">'+esc(r.reportAt)+'</td><td><div class="cell-actions">'+actions.map(([id,label])=>'<button type="button" class="text-btn" data-action="'+id+'" data-key="'+esc(r.key)+'">'+label+'</button>').join("")+'</div></td></tr>';
+    const note=noteFor(r),actions=[["view","查看"]];if(!r.done)actions.push(["edit","认证并注册"]);if(r.retryEnable&&!r.effect)actions.push(["enable","启用"]);
+    return '<tr data-record="'+esc(r.key)+'"><td class="table-id">'+esc(r.deviceId||"-")+'</td><td class="table-id">'+esc(r.key)+'</td><td>'+esc(r.name)+'</td><td>'+esc(catalogFor(r).name)+'</td><td>'+esc(organizations[organizationId(r)]?.name||"-")+'</td><td>'+esc(r.node||"-")+'</td><td>'+esc(sourceNames[sourceGroup(r)])+'</td><td>'+esc(accessTypeNames[accessTypeFor(r)]||"-")+'</td><td><span class="status '+(r.done?"done":"pending")+'">'+authenticationStatus(r)+'</span></td><td><span class="statusline">'+esc(r.state)+'</span>'+(note?'<small class="state-note '+(r.reason?"error":"")+'" title="'+esc(note)+'">'+esc(note)+'</small>':"")+'</td><td class="when">'+esc(r.reportAt)+'</td><td><div class="cell-actions">'+actions.map(([id,label])=>'<button type="button" class="text-btn" data-action="'+id+'" data-key="'+esc(r.key)+'">'+label+'</button>').join("")+'</div></td></tr>';
   }).join("")||'<tr><td colspan="12" class="empty">暂无符合条件的记录</td></tr>';
   $("#pager").innerHTML='<span>共 '+list.length+' 条</span><select id="perPage" aria-label="每页条数">'+[5,10,20].map(n=>'<option '+(n===perPage?"selected":"")+' value="'+n+'">'+n+' 条/页</option>').join("")+'</select><button class="page-btn" aria-label="上一页" data-page="'+(page-1)+'" '+(page===1?"disabled":"")+'>‹</button>'+Array.from({length:pages},(_,i)=>'<button class="page-btn" data-page="'+(i+1)+'" '+(page===i+1?'aria-current="page"':"")+'>'+(i+1)+'</button>').join("")+'<button class="page-btn" aria-label="下一页" data-page="'+(page+1)+'" '+(page===pages?"disabled":"")+'>›</button>';
   $("#sortArrow").textContent=descending?"↓":"↑";$("#sortTh").setAttribute("aria-sort",descending?"descending":"ascending");
@@ -355,8 +377,8 @@ function dl(fields){return '<dl class="detail-grid">'+fields.map(([key,value])=>
 function detailBody(r){
   const terminal=db.terminals[r.key],gw=gateways[r.gateway];
   const inbound=[["数据来源",sourceNames[sourceGroup(r)]],["终端接入类型",accessTypeNames[accessTypeFor(r)]],["设备ID",r.deviceId],["物联标识码",r.key],["物模型",catalogFor(r).name],["所属单位",organizations[organizationId(r)]?.name],["接入节点",r.node],["上级网关",r.gateway?gw?.name:""],["网关生命周期",gw?.state==="已投运"?"已投运":gw?.state],["最近上报时间",r.reportAt]];
-  let body='<div class="detail-meta"><strong>'+esc(r.name)+'</strong><span>补录状态　'+(r.done?"已补录":"待补录")+'</span><span>启用/禁用　'+esc(r.state)+'</span></div><h3 class="section-title">注册上报信息</h3>'+dl(inbound);
-  const result=[["处理结果",r.result||"待补录"],["关联台账终端ID",r.done?terminal?.id:""],["终端生命周期",r.done?terminal?.life:""],["启用下发次数",r.attempts],["下发结果",noteFor(r)||(r.state==="-"?"-":r.state+"成功 ACK")]];
+  let body='<div class="detail-meta"><strong>'+esc(r.name)+'</strong><span>认证状态　'+authenticationStatus(r)+'</span><span>启用/禁用　'+esc(r.state)+'</span></div><h3 class="section-title">注册上报信息</h3>'+dl(inbound);
+  const result=[["处理结果",r.result||authenticationStatus(r)],["关联台账终端ID",r.done?terminal?.id:""],["终端生命周期",r.done?terminal?.life:""],["启用下发次数",r.attempts],["下发结果",noteFor(r)||(r.state==="-"?"-":r.state+"成功 ACK")]];
   body+='<h3 class="section-title">处理信息</h3>'+dl(result);
   if(r.saved) for(const [name,keys] of groups){
     body+='<h3 class="section-title">'+name+'</h3>'+dl(keys.filter(k=>showKey(k,r,r.saved)).map(k=>[caption[k],k==="password"&&r.saved[k]?"••••••":k==="interval"&&r.saved[k]?r.saved[k]+" "+r.saved.intervalUnit:r.saved[k]]));
@@ -416,7 +438,7 @@ function saveDraft(){
     db.terminals[r.key]={relation,id:d.id,name:d.name,life:r.gateway&&gw.state==="已投运"?"运行":"调试"};
     r.result=admitted?"已复用准入资料并写入终端表":"已写入终端表";queueEnable(r,r.scenario==="saveFailure");
   }
-  persist();closeModal();renderList();notify(existing?"补录完成，已关联已有台账。":"补录完成，已向南向服务下发启用消息。");
+  persist();closeModal();renderList();notify(existing?"已认证并关联已有台账。":"已认证，已向南向服务下发启用消息。");
 }
 function processEffects(){
   const due=db.records.filter(r=>r.effect&&r.effect.due<=Date.now());if(!due.length)return;
@@ -431,9 +453,31 @@ function processEffects(){
 }
 const filterForm=$("#filterForm");
 const {unit:unitFilter,node:nodeFilter,source:sourceFilter,reportedTo:reportTo}=filterForm.elements;
+const basicFilters=$("#basicFilters");
+const advancedFilters=$("#advancedFilters");
+const advancedFields=$("#advancedFilterFields");
+const advancedToggle=$("#toggleAdvancedFilters");
+const defaultBasicCount=basicFilters.childElementCount;
+function fitBasicFilters(){
+  const style=getComputedStyle(basicFilters);
+  const width=parseFloat(style.getPropertyValue("--quick-filter-width"));
+  const gap=parseFloat(style.columnGap);
+  const count=Math.min(defaultBasicCount,Math.floor((basicFilters.clientWidth+gap)/(width+gap)));
+  while(basicFilters.childElementCount>count)advancedFields.prepend(basicFilters.lastElementChild);
+  while(basicFilters.childElementCount<count)basicFilters.append(advancedFields.firstElementChild);
+}
+function setAdvancedFilters(open){
+  advancedFilters.hidden=!open;
+  advancedToggle.setAttribute("aria-expanded",String(open));
+}
 for(const [id,org] of Object.entries(organizations))unitFilter.add(new Option(org.name,id));
 for(const id of Object.keys(nodes))nodeFilter.add(new Option(id,id));
 for(const [id,label] of Object.entries(sourceNames))sourceFilter.add(new Option(label,id));
+fitBasicFilters();
+new ResizeObserver(fitBasicFilters).observe(basicFilters);
+advancedToggle.addEventListener("click",()=>setAdvancedFilters(advancedFilters.hidden));
+$("#collapseAdvancedFilters").addEventListener("click",()=>{setAdvancedFilters(false);advancedToggle.focus();});
+filterForm.addEventListener("invalid",event=>{if(advancedFilters.contains(event.target))setAdvancedFilters(true);},true);
 filterForm.addEventListener("input",event=>{
   if(event.target.name==="reportedFrom"||event.target.name==="reportedTo")reportTo.setCustomValidity("");
 });
