@@ -83,7 +83,7 @@ tbody tr:nth-child(even) td{background:#f9fbfd}tbody tr:hover td{background:#f0f
       <label class="filter">物联标识码<input name="esn" placeholder="请输入物联标识码" autocomplete="off"></label>
       <label class="filter">终端名称<input name="name" placeholder="请输入终端名称" autocomplete="off"></label>
       <label class="filter">所属单位<select name="unit"><option value="">全部</option></select></label>
-      <label class="filter">认证状态<select name="authStatus"><option value="">全部</option><option>已拦截</option><option>已认证</option></select></label>
+      <label class="filter">认证状态<select name="authStatus"><option value="">全部</option><option>已认证</option><option>未认证</option></select></label>
     </div>
     <div class="controls">
       <button class="btn primary" type="submit"><svg class="icon"><use href="#search"/></svg>查询</button>
@@ -95,7 +95,7 @@ tbody tr:nth-child(even) td{background:#f9fbfd}tbody tr:hover td{background:#f0f
     <div class="advanced-filter-fields" id="advancedFilterFields">
       <label class="filter">接入节点<select name="node"><option value="">全部</option></select></label>
       <label class="filter">数据来源<select name="source"><option value="">全部</option></select></label>
-      <label class="filter">启用/禁用<select name="state"><option value="">全部</option><option>启用</option><option>禁用</option><option>-</option></select></label>
+      <label class="filter">启用/禁用<select name="state"><option value="">全部</option><option>启用</option><option>禁用</option><option>-</option><option>无状态标识</option></select></label>
       <div class="filter time-filter" role="group" aria-labelledby="reportTimeLabel"><span id="reportTimeLabel">最近上报时间</span><div class="filter-range"><input type="datetime-local" step="1" name="reportedFrom" aria-label="最近上报开始时间"><span aria-hidden="true">至</span><input type="datetime-local" step="1" name="reportedTo" aria-label="最近上报结束时间"></div></div>
     </div>
     <div class="advanced-filter-footer"><button class="btn filter-collapse" type="button" id="collapseAdvancedFilters">收起</button></div>
@@ -130,7 +130,7 @@ const nodes = {
 const owners = {"ops.chen":["陈予","13800000001"],"ops.lin":["林禾","13800000002"]};
 const gateways = {"GW-E01":{name:"东辰环境网关",orgId:"ORG-E01",node:"ND-E01",state:"已投运"},"GW-S02":{name:"南原采集网关",orgId:"ORG-S02",node:"ND-S02",state:"调试"},"GW-OFF":{name:"南原检修网关",orgId:"ORG-S02",node:"ND-S02",state:"停运"}};
 const projects=["东辰环境监测","南原设备巡检","配电监测试点"];
-const sourceNames = {scan:"扫码易联注册",component:"接入组件上报"};
+const sourceNames = {scan:"接口注册",component:"接入组件上报"};
 const accessTypeNames = ["网关","直连终端","虚拟网关","子终端"];
 const formAccessNames = ["网关设备","直连设备","虚拟网关","子设备"];
 const caption = {id:"终端ID",esn:"物联标识码",serial:"终端序列号",name:"终端名称",unit:"所属单位",area:"所属区域",project:"所属项目",product:"所属产品品类",type:"终端类型",model:"终端型号",channels:"通道数",access:"接入类型",method:"接入方式",master:"主站系统",config:"接入配置",node:"节点名称",zone:"安全分区",space:"资源空间",protocol:"通信方式",object:"监测对象",location:"安装位置",gateway:"所属网关",username:"用户名",password:"连接密码",interval:"活跃间隔",notes:"备注",ops:"运维单位",owner:"终端责任人账号",ownerName:"终端责任人名称",phone:"终端责任人电话",tags:"绑定标签"};
@@ -138,7 +138,7 @@ const groups = [["基本信息",["esn","id","model","serial","name","unit","area
 const configHelp = {username:"终端连接使用的用户名。",password:"终端连接使用的密码。",interval:"填写活跃间隔并选择时间单位。"};
 const fieldsRequired=["esn","name","unit","project","product","type","model","access","method","config","node","protocol","object","location","interval"];
 const fixedFields=["esn","unit","area","product","type","method","node","zone","space","gateway","ownerName","phone"];
-function makeSeed({includeReplacementEnableFailure=false}={}){
+function makeSeed(){
   const cases=[
     ["scan","video","东辰泵房视频终端","ordinary"],
     ["api","temp","东辰一号环境探头","retry","GW-E01"],
@@ -146,7 +146,7 @@ function makeSeed({includeReplacementEnableFailure=false}={}){
     ["scan","water","东辰河道水位终端","ledger"],
     ["mq","temp","南原库房温湿度计","admission","GW-S02"],
     ["api","water","东辰西站水位探头","conflict","GW-E01"],
-    ["scan","power","东辰配电监测终端","enableFailure"],
+    ["scan","power","东辰配电监测终端","complete"],
     ["api","temp","南原检修区温度探头","badGateway","GW-OFF"],
     ["scan","water","东辰二号水位终端","disableSending"],
     ["mq","power","南原站内电参量仪","disableFailure","GW-S02"],
@@ -155,14 +155,12 @@ function makeSeed({includeReplacementEnableFailure=false}={}){
     ["scan","power","东辰泵站接入网关","ordinary","",0],
     ["scan","power","南原站内虚拟网关","ordinary","",2,"ORG-S02"],
     ["scan","temp","南原泵站环境探头","ordinary","GW-S02",3,"ORG-S02"],
-    ["mq","power","南原配电支路监测终端","disableSendFailure","GW-S02",3,"ORG-S02","2026-12-03 15:58:18"]
+    ["mq","power","南原配电支路监测终端","disableSendFailure","GW-S02",3,"ORG-S02","2026-12-03 15:58:18"],
+    ["mq","power","东辰配电支路监测终端","enableFailure","GW-E01",3,"ORG-E01","2026-12-03 15:56:18",3118]
   ];
-  if(includeReplacementEnableFailure){
-    cases.push(["scan","power","东辰站内电能监测终端","enableFailure","",1,"ORG-E01","2026-12-03 15:56:18"]);
-  }
   const records=[],terminals={},admissions={};
-  cases.forEach(([source,model,name,scenario,gateway,accessType=1,orgId="ORG-E01",reportedAt],i)=>{
-    const key="ESN26"+String(3101+i),gw=gateways[gateway],node=gw?.node || "ND-E01",catalog=modelCatalog.find(m=>m.id===model);
+  cases.forEach(([source,model,name,scenario,gateway,accessType=1,orgId="ORG-E01",reportedAt,sequence],i)=>{
+    const key="ESN26"+String(sequence??3101+i),gw=gateways[gateway],node=gw?.node || "ND-E01",catalog=modelCatalog.find(m=>m.id===model);
     const r={key,source,model,name,scenario,gateway:gateway||"",node:source==="api"?"":node,deviceId:source==="scan"?"":"DVC-"+(7102+i),vendor:catalog.vendor,reportAt:reportedAt||"2026-12-03 "+String(15-Math.floor(i/5)).padStart(2,"0")+":"+String(52-(i%5)*6).padStart(2,"0")+":18",done:false,state:"禁用",disabledByTask:true,effect:null,reason:"",retryEnable:false,attempts:0};
     if(source==="scan"){r.report={orgId,accessType,project:projects[orgId==="ORG-S02"?1:0],object:model==="video"?"泵房出入口":"水工设施",location:model==="video"?"东辰泵房北侧":orgId==="ORG-S02"?"南原监测站":"东辰监测站",channels:model==="video"?"4":""};}
     const relation=relationship(r);
@@ -182,7 +180,7 @@ function makeSeed({includeReplacementEnableFailure=false}={}){
     }
     records.push(r);
   });
-  return {version:3,records,terminals,admissions};
+  return {version:4,records,terminals,admissions};
 }
 function relationship(r){return r.gateway||r.node;}
 function sourceGroup(r){return r.source==="scan"?"scan":"component";}
@@ -225,8 +223,8 @@ function loadStore(){
   try{
     const saved=JSON.parse(localStorage.getItem(STORAGE));
     if(Array.isArray(saved?.records)){
-      if(saved.version===3)return saved;
-      if(saved.version===1||saved.version===2)return addNewSeedRecords(saved);
+      if(saved.version===4)return saved;
+      if([1,2,3].includes(saved.version))return addNewSeedRecords(saved);
     }
   }catch{}
   return makeSeed();
@@ -240,8 +238,7 @@ function addNewSeedRecords(saved){
       r.report={...r.report,orgId,accessType:previousType<0?1:previousType};
     }
   }
-  const originalFailure=saved.records.find(r=>r.scenario==="enableFailure");
-  const seed=makeSeed({includeReplacementEnableFailure:Boolean(originalFailure&&!originalFailure.retryEnable)});
+  const seed=makeSeed();
   const savedKeys=new Set(saved.records.map(r=>r.key));
   const added=seed.records.filter(r=>!savedKeys.has(r.key));
   const terminals={...saved.terminals},admissions={...saved.admissions};
@@ -254,8 +251,11 @@ function addNewSeedRecords(saved){
 let db=loadStore(), modal=null, selected=null, page=1, perPage=10, descending=true, filter={}, toastTimer, focusBefore;
 function persist(){try{localStorage.setItem(STORAGE,JSON.stringify(db));}catch{notify("当前浏览器无法保存演示数据，刷新后将恢复样例。");}}
 function notify(msg){const toast=$("#toast");toast.textContent=msg;toast.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.hidden=true,2700);}
-function noteFor(r){if(r.effect?.action==="disable")return "禁用下发中";if(r.effect?.action==="enable")return "启用下发中";return r.reason;}
-function authenticationStatus(r){return r.done?"已认证":"已拦截";}
+function hasEnableState(r){return sourceGroup(r)==="component";}
+function stateFor(r){return hasEnableState(r)?r.state:"无状态标识";}
+function canRetryEnable(r){return hasEnableState(r)&&r.done&&r.retryEnable&&!r.effect;}
+function noteFor(r){if(!hasEnableState(r))return "";if(r.effect?.action==="disable")return "禁用下发中";if(r.effect?.action==="enable")return "启用下发中";return r.reason;}
+function authenticationStatus(r){return r.done?"已认证":"未认证";}
 function reportDateTime(value){const normalized=value.replace(" ","T");return normalized.length===16?normalized+":00":normalized;}
 function getFiltered(){
   const {deviceId="",esn="",name="",unit,node,source,reportedFrom,reportedTo,authStatus,state}=filter;
@@ -272,15 +272,15 @@ function getFiltered(){
         &&(!reportedFrom||reported>=reportedFrom)
         &&(!reportedTo||reported<=reportedTo)
         &&(!authStatus||authStatus===authenticationStatus(record))
-        &&(!state||state===record.state);
+        &&(!state||state===stateFor(record));
     })
     .sort((a,b)=>(descending?-1:1)*a.reportAt.localeCompare(b.reportAt));
 }
 function renderList(){
   const list=getFiltered(),pages=Math.max(1,Math.ceil(list.length/perPage));page=Math.min(Math.max(1,page),pages);
   $("#rows").innerHTML=list.slice((page-1)*perPage,page*perPage).map(r=>{
-    const note=noteFor(r),actions=[["view","查看"]];if(!r.done)actions.push(["edit","认证并注册"]);if(r.retryEnable&&!r.effect)actions.push(["enable","启用"]);
-    return '<tr data-record="'+esc(r.key)+'"><td class="table-id">'+esc(r.deviceId||"-")+'</td><td class="table-id">'+esc(r.key)+'</td><td>'+esc(r.name)+'</td><td>'+esc(catalogFor(r).name)+'</td><td>'+esc(organizations[organizationId(r)]?.name||"-")+'</td><td>'+esc(r.node||"-")+'</td><td>'+esc(sourceNames[sourceGroup(r)])+'</td><td>'+esc(accessTypeNames[accessTypeFor(r)]||"-")+'</td><td><span class="status '+(r.done?"done":"pending")+'">'+authenticationStatus(r)+'</span></td><td><span class="statusline">'+esc(r.state)+'</span>'+(note?'<small class="state-note '+(r.reason?"error":"")+'" title="'+esc(note)+'">'+esc(note)+'</small>':"")+'</td><td class="when">'+esc(r.reportAt)+'</td><td><div class="cell-actions">'+actions.map(([id,label])=>'<button type="button" class="text-btn" data-action="'+id+'" data-key="'+esc(r.key)+'">'+label+'</button>').join("")+'</div></td></tr>';
+    const note=noteFor(r),actions=[["view","查看"]];if(!r.done)actions.push(["edit","认证并注册"]);if(canRetryEnable(r))actions.push(["enable","启用"]);
+    return '<tr data-record="'+esc(r.key)+'"><td class="table-id">'+esc(r.deviceId||"-")+'</td><td class="table-id">'+esc(r.key)+'</td><td>'+esc(r.name)+'</td><td>'+esc(catalogFor(r).name)+'</td><td>'+esc(organizations[organizationId(r)]?.name||"-")+'</td><td>'+esc(r.node||"-")+'</td><td>'+esc(sourceNames[sourceGroup(r)])+'</td><td>'+esc(accessTypeNames[accessTypeFor(r)]||"-")+'</td><td><span class="status '+(r.done?"done":"pending")+'">'+authenticationStatus(r)+'</span></td><td><span class="statusline">'+esc(stateFor(r))+'</span>'+(note?'<small class="state-note '+(r.reason?"error":"")+'" title="'+esc(note)+'">'+esc(note)+'</small>':"")+'</td><td class="when">'+esc(r.reportAt)+'</td><td><div class="cell-actions">'+actions.map(([id,label])=>'<button type="button" class="text-btn" data-action="'+id+'" data-key="'+esc(r.key)+'">'+label+'</button>').join("")+'</div></td></tr>';
   }).join("")||'<tr><td colspan="12" class="empty">暂无符合条件的记录</td></tr>';
   $("#pager").innerHTML='<span>共 '+list.length+' 条</span><select id="perPage" aria-label="每页条数">'+[5,10,20].map(n=>'<option '+(n===perPage?"selected":"")+' value="'+n+'">'+n+' 条/页</option>').join("")+'</select><button class="page-btn" aria-label="上一页" data-page="'+(page-1)+'" '+(page===1?"disabled":"")+'>‹</button>'+Array.from({length:pages},(_,i)=>'<button class="page-btn" data-page="'+(i+1)+'" '+(page===i+1?'aria-current="page"':"")+'>'+(i+1)+'</button>').join("")+'<button class="page-btn" aria-label="下一页" data-page="'+(page+1)+'" '+(page===pages?"disabled":"")+'>›</button>';
   $("#sortArrow").textContent=descending?"↓":"↑";$("#sortTh").setAttribute("aria-sort",descending?"descending":"ascending");
@@ -393,8 +393,9 @@ function dl(fields){return '<dl class="detail-grid">'+fields.map(([key,value])=>
 function detailBody(r){
   const terminal=db.terminals[r.key],gw=gateways[r.gateway];
   const inbound=[["数据来源",sourceNames[sourceGroup(r)]],["终端接入类型",accessTypeNames[accessTypeFor(r)]],["设备ID",r.deviceId],["物联标识码",r.key],["物模型",catalogFor(r).name],["所属单位",organizations[organizationId(r)]?.name],["接入节点",r.node],["上级网关",r.gateway?gw?.name:""],["网关生命周期",gw?.state==="已投运"?"已投运":gw?.state],["最近上报时间",r.reportAt]];
-  let body='<div class="detail-meta"><strong>'+esc(r.name)+'</strong><span>认证状态　'+authenticationStatus(r)+'</span><span>启用/禁用　'+esc(r.state)+'</span></div><h3 class="section-title">注册上报信息</h3>'+dl(inbound);
-  const result=[["处理结果",r.result||authenticationStatus(r)],["关联台账终端ID",r.done?terminal?.id:""],["终端生命周期",r.done?terminal?.life:""],["启用下发次数",r.attempts],["下发结果",noteFor(r)||(r.state==="-"?"-":r.state+"成功 ACK")]];
+  let body='<div class="detail-meta"><strong>'+esc(r.name)+'</strong><span>认证状态　'+authenticationStatus(r)+'</span><span>启用/禁用　'+esc(stateFor(r))+'</span></div><h3 class="section-title">注册上报信息</h3>'+dl(inbound);
+  const result=[["处理结果",r.result||authenticationStatus(r)],["关联台账终端ID",r.done?terminal?.id:""],["终端生命周期",r.done?terminal?.life:""]];
+  if(hasEnableState(r))result.push(["启用下发次数",r.attempts],["下发结果",noteFor(r)||(r.state==="-"?"-":r.state+"成功 ACK")]);
   body+='<h3 class="section-title">处理信息</h3>'+dl(result);
   if(r.saved) for(const [name,keys] of groups){
     body+='<h3 class="section-title">'+name+'</h3>'+dl(keys.filter(k=>showKey(k,r,r.saved)).map(k=>[caption[k],k==="password"&&r.saved[k]?"••••••":k==="interval"&&r.saved[k]?r.saved[k]+" "+r.saved.intervalUnit:r.saved[k]]));
@@ -454,7 +455,9 @@ function saveDraft(){
     db.terminals[r.key]={relation,id:d.id,name:d.name,life:r.gateway&&gw.state==="已投运"?"运行":"调试"};
     r.result=admitted?"已复用准入资料并写入终端表":"已写入终端表";queueEnable(r,r.scenario==="saveFailure");
   }
-  persist();closeModal();renderList();notify(existing?"已认证并关联已有台账。":"已认证，已向南向服务下发启用消息。");
+  persist();closeModal();renderList();
+  const message=existing?"已认证并关联已有台账。":hasEnableState(r)?"已认证，已向南向服务下发启用消息。":"已认证。";
+  notify(message);
 }
 function processEffects(){
   const due=db.records.filter(r=>r.effect&&r.effect.due<=Date.now());if(!due.length)return;
@@ -516,7 +519,7 @@ $("#rows").addEventListener("click",event=>{
   const r=db.records.find(item=>item.key===b.dataset.key);if(!r)return;
   if(b.dataset.action==="view")openView(r);
   if(b.dataset.action==="edit"&&!r.done)openEdit(r);
-  if(b.dataset.action==="enable"&&r.done&&r.retryEnable&&!r.effect){queueEnable(r);persist();renderList();notify("已重新下发启用消息，正在等待 ACK。");}
+  if(b.dataset.action==="enable"&&canRetryEnable(r)){queueEnable(r);persist();renderList();notify("已重新下发启用消息，正在等待 ACK。");}
 });
 $("#overlay").addEventListener("input",event=>{
   const field=event.target,key=field.name;if(modal?.kind!=="edit"||!key||field.readOnly||field.disabled)return;
