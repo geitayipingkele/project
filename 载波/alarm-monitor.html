@@ -330,7 +330,7 @@ function renderResultTable(){
   const compression=resultMode==='compression';
   const headings=compression
     ?['代表告警编号','设备 / 节点','告警类型','首次告警时间','最后告警时间','本时段压缩次数','关联告警状态']
-    :['来源上报编号','设备 / 节点','告警类型','告警等级','发生时间','命中规则','原因'];
+    :['过滤记录编号','设备 / 节点','告警类型','告警等级','发生时间','命中规则','告警原因'];
   const rows=compression?compressionRows().map(({alarm,repeatCount})=>{
     const id=FP.esc(alarm.id);
     const link=`<button class="btn-text mono" data-result-detail="${id}">${id}</button>`;
