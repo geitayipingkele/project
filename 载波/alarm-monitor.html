@@ -153,7 +153,7 @@ function render(){
     <div class="view-tabs">
       <button data-view="active" class="${view==='active'?'on':''}">活动告警<span class="count">${FP.state.alarms.active.length}</span></button>
       <button data-view="history" class="${view==='history'?'on':''}">历史告警<span class="count">${FP.state.alarms.history.length}</span></button>
-      <button data-view="stats" class="${view==='stats'?'on':''}">告警统计</button>
+      <button data-view="stats" class="${view==='stats'?'on':''}">告警压缩统计</button>
     </div>
     ${view==='stats'?renderStatistics():renderBoard()}
   </div>`;
@@ -320,7 +320,7 @@ function renderStatistics(){
       <select class="select" id="statPeriod">${labelOptions(periods,statPeriod)}</select></div>
     <div class="stat-cards mt12">${cards.map(([label,value])=>`
       <div class="stat-card"><div class="k">${label}</div><div class="v">${value}</div></div>`).join('')}</div>
-    <div class="seg mt12" role="group" aria-label="告警统计明细">
+    <div class="seg mt12" role="group" aria-label="告警压缩统计明细">
       ${resultModes.map(([mode,label])=>`<button class="${mode===resultMode?'on':''}" aria-pressed="${mode===resultMode}" data-result-mode="${mode}">${label}</button>`).join('')}
     </div>
     ${renderResultTable()}`;

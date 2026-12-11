@@ -286,9 +286,10 @@
     } catch(error) {P.toast(error.message,'warn');return false;}
   }
 
-  const scopeKeys={unit:'所属单位',area:'所属台区',model:'终端型号',vendor:'模块厂商'};
-  const moduleHeadings=['模块标识','设备名称','模块角色','所属单位','所属台区','终端型号'];
-  const moduleCells=asset=>[nowrap(asset.id),esc(asset.device),esc(asset.role),esc(asset.unit),esc(asset.area),esc(asset.model)];
+  const scopeKeys={unit:'所属单位',area:'所属台区',vendor:'模块厂商'};
+  const moduleHeadings=['模块标识','设备名称','模块角色','所属单位','所属台区'];
+  const moduleCells=asset=>[nowrap(asset.id),esc(asset.device),esc(asset.role),esc(asset.unit),esc(asset.area)];
+  const roleField=(values,emptyLabel)=>'<div class="field"><label>模块角色</label>'+P.moduleRoleSelect(values,emptyLabel)+'</div>';
   const assetOptions=(assets,key)=>optionNames([...new Set(assets.map(asset=>asset[key]))]);
 
   function selectModules(rule,ids,onSelect) {
@@ -306,7 +307,7 @@
           ${field('设备名称','pick-device',input('pick-device'))}${field('模块标识或 MAC 地址','pick-code',input('pick-code'))}
         </div>
         <div class="patrol-conditions mt12" data-extra-filters hidden>
-          ${rule.type==='offline'?filterField('role','模块角色'):''}${filterField('model','终端型号')}${filterField('vendor','模块厂商')}
+          ${roleField()}${filterField('vendor','模块厂商')}
         </div>
         <div class="patrol-picker-actions">
           <button class="btn btn-primary" type="submit">查询</button><button class="btn" type="reset">重置</button>
@@ -315,6 +316,7 @@
       </form>
       <div class="patrol-picker-list" data-module-list></div>`});
     const form=overlay.querySelector('form');
+    const roleFilter=P.bindModuleRoleSelect(form);
     const list=overlay.querySelector('[data-module-list]');
     const limit=4;
     let tab='query',modulePage=1,applied={};
@@ -334,6 +336,7 @@
       const modules=byQuery?catalog.filter(asset=>Object.entries(applied).every(([key,value])=>{
         if(key==='device') return contains(asset.device,value);
         if(key==='code') return contains(asset.id,value)||contains(asset.mac,value);
+        if(key==='role') return !value.length||value.includes(asset.role);
         return !value||asset[key]===value;
       })):catalog.filter(asset=>selected.has(asset.id));
       modulePage=Math.min(modulePage,Math.max(1,Math.ceil(modules.length/limit)));
@@ -349,9 +352,10 @@
     form.onsubmit=event=>{
       event.preventDefault();
       applied=Object.fromEntries([...new FormData(form)].map(([name,value])=>[name.slice(5),value.trim()]));
+      applied.role=roleFilter.values();
       modulePage=1;paint();
     };
-    form.onreset=()=>{applied={};modulePage=1;paint();};
+    form.onreset=()=>{roleFilter.reset();applied={};modulePage=1;paint();};
     form.querySelector('[data-extra-toggle]').onclick=event=>{
       const extra=form.querySelector('[data-extra-filters]');
       extra.hidden=!extra.hidden;
@@ -387,6 +391,7 @@
   function editTask(id) {
     const task=PM.getTask(id);
     const draft=task?PM.clone(task):{type:'',name:'',ruleId:'',scope:{mode:'assets',ids:[]}};
+    if(draft.scope.mode==='conditions') delete draft.scope.criteria.model;
     const dialog=openPatrolDialog({title:task?'编辑检测任务':'新增检测任务',width:990,body:'<form id="taskEditor"></form>',
       onOk:wrapper=>saveTask(wrapper.querySelector('form'),draft,task)});
     const form=dialog.querySelector('form');
@@ -447,29 +452,24 @@
       const mode=`<div class="patrol-mode" role="radiogroup" aria-label="范围方式"><span>范围方式</span>
         ${[['assets','指定模块'],['conditions','按设备条件']].map(([value,label])=>
           `<label><input type="radio" name="scopeMode" value="${value}" ${draft.scope.mode===value?'checked':''}>${label}</label>`).join('')}</div>`;
-      const roleOptions=byConditions&&!isQuality?`<fieldset class="patrol-role-options"><legend>模块角色</legend>
-        <div class="patrol-checks">${PM.roles.map(role=>`<label><input type="checkbox" name="scopeRole" value="${role}"
-          ${(draft.scope.roles||PM.roles).includes(role)?'checked':''}>${role}</label>`).join('')}</div></fieldset>`:'';
-      const controls=mode+roleOptions;
       if(byConditions) {
         const catalog=PM.resolveScope(rule,{mode:'conditions',criteria:{}});
         const fields=Object.entries(scopeKeys).map(([key,label])=>field(label,'scope-'+key,
           select('scope-'+key,assetOptions(catalog,key),draft.scope.criteria[key],'全部'))).join('');
-        body.innerHTML=`${controls}<div class="patrol-conditions patrol-scope-options">${fields}</div>`;
+        body.innerHTML=`${mode}<div class="patrol-conditions patrol-scope-options">${roleField(draft.scope.roles||PM.roles,'未选择')}${fields}</div>`;
         Object.keys(scopeKeys).forEach(key=>form.elements['scope-'+key].onchange=event=>{
           draft.scope.criteria[key]=event.target.value;refreshCount();
         });
-        const roles=body.querySelector('.patrol-role-options');
-        if(roles) roles.onchange=()=>{
-          draft.scope.roles=[...body.querySelectorAll('[name="scopeRole"]:checked')].map(box=>box.value);
+        P.bindModuleRoleSelect(body,roles=>{
+          draft.scope.roles=roles;
           refreshCount();
-        };
+        });
       } else {
         const current=PM.resolveScope(rule,draft.scope);
         const limit=6;
         selectedPage=Math.min(selectedPage,Math.max(1,Math.ceil(current.length/limit)));
         const rows=current.map(asset=>[...moduleCells(asset),act('移除','removeModule',asset.id)]);
-        body.innerHTML=controls+`<div class="patrol-scope-options">${table([...moduleHeadings,'操作'],rows,'暂无已选模块',true,selectedPage,limit)}</div>`;
+        body.innerHTML=mode+`<div class="patrol-scope-options">${table([...moduleHeadings,'操作'],rows,'暂无已选模块',true,selectedPage,limit)}</div>`;
         body.querySelector('.patrol-scope-options').onclick=event=>{
           const control=event.target.closest('button[data-action]');
           if(!control||control.disabled) return;

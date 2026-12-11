@@ -19,9 +19,6 @@
   .dn-mode label{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
   .dn-mode input{margin:0;accent-color:var(--primary)}
   .dn-scope-body{margin-top:12px}
-  .dn-checks{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;min-height:34px;padding:0 10px;border:1px solid var(--border);border-radius:4px;background:#fff}
-  .dn-checks label{display:inline-flex;align-items:center;gap:5px;font-size:13px;color:var(--text-1);cursor:pointer}
-  .dn-checks input{margin:0;accent-color:var(--primary)}
   .dn-conds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}
   .dn-conds .field{align-items:stretch;flex-direction:column;gap:6px;min-width:0}
   .dn-conds .input,.dn-conds .select{width:100%;min-width:0}
@@ -146,7 +143,7 @@ function scopeOptions(key){ return [...new Set(FP.assets.map(a=>a[key]).filter(B
 
 function renderDenoise(){
   const list=FP.state.rules.denoise;
-  shell(`<div class="rule-note mt12">采集过滤命中后入库前拦截且不存储；显示过滤可在「告警统计 → 显示过滤结果」中查看；设备同时满足两种过滤条件时，优先应用采集过滤。</div>
+  shell(`<div class="rule-note mt12">采集过滤命中后入库前拦截且不存储；显示过滤可在「告警压缩统计 → 显示过滤结果」中查看；设备同时满足两种过滤条件时，优先应用采集过滤。</div>
   <div class="table-wrap mt12"><table class="tb"><thead><tr>
     <th style="width:96px">规则编号</th><th style="width:170px">规则名称</th><th style="width:86px">过滤方式</th>
     <th>告警条件</th><th style="width:180px">设备范围</th><th style="width:70px">状态</th><th style="width:180px">操作</th>
@@ -217,8 +214,8 @@ function editDenoise(record){
     if(draft.scopeMode==='assets'){
       const list=draft.ids.map(id=>FP.assets.find(a=>a.id===id)).filter(Boolean);
       actions.innerHTML=`<span class="c">已选 ${list.length} 个</span><button class="btn btn-sm" type="button" id="dnChoose">选择模块</button>`;
-      body.innerHTML=tableHtml(['设备名称','设备 ID','所属单位','所属台区','终端型号','操作'],
-          list.map(a=>[esc(a.device),`<span class="mono">${FP.esc(a.id)}</span>`,esc(a.unit),esc(a.area),esc(a.model),
+      body.innerHTML=tableHtml(['设备名称','设备 ID','所属单位','所属台区','模块角色','操作'],
+          list.map(a=>[esc(a.device),`<span class="mono">${FP.esc(a.id)}</span>`,esc(a.unit),esc(a.area),esc(a.role),
             `<button class="btn-text btn-danger-text" type="button" data-remove="${FP.esc(a.id)}">移除</button>`]),
           '尚未选择模块',selectedPage,5,'dn-pick-table');
       actions.querySelector('#dnChoose').onclick=()=>selectDevices(draft.ids,ids=>{draft.ids=ids;selectedPage=1;paintScope();});
@@ -233,16 +230,16 @@ function editDenoise(record){
     body.innerHTML=`<div class="dn-conds">
         <div class="field"><label>所属单位</label>${selectHtml('dnUnit',scopeOptions('unit'),draft.criteria.unit)}</div>
         <div class="field"><label>所属台区</label>${selectHtml('dnArea',scopeOptions('area'),draft.criteria.area)}</div>
-        <div class="field"><label>模块类型</label><div class="dn-checks">${['CCO','PCO','STA'].map(role=>
-          `<label><input type="checkbox" data-role="${role}" ${(draft.criteria.role||[]).includes(role)?'checked':''}>${role}</label>`).join('')}</div></div>
+        <div class="field"><label>模块角色</label>${P.moduleRoleSelect(draft.criteria.role)}</div>
         <div class="field"><label>模块厂商</label>${selectHtml('dnVendor',scopeOptions('vendor'),draft.criteria.vendor)}</div>
       </div>`;
     [['dnUnit','unit'],['dnArea','area'],['dnVendor','vendor']].forEach(([id,key])=>{
       body.querySelector('#'+id).onchange=e=>{draft.criteria[key]=e.target.value;paintScope();};
     });
-    body.querySelectorAll('[data-role]').forEach(box=>box.onchange=()=>{
-      draft.criteria.role=[...body.querySelectorAll('[data-role]:checked')].map(b=>b.dataset.role);
-      paintScope();
+    P.bindModuleRoleSelect(body,roles=>{
+      draft.criteria.role=roles;
+      const count=FP.resolveScope({scope:{mode:'conditions',criteria:draft.criteria}}).length;
+      actions.querySelector('.c').textContent=`匹配 ${count} 个`;
     });
   }
 
@@ -289,7 +286,7 @@ function saveDenoise(draft,record){
 function selectDevices(ids,onOk){
   const selected=new Set(ids);
   let tab='query',page=1,extra=false;
-  let applied={device:'',id:'',unit:'',area:'',model:'',vendor:''};
+  let applied={device:'',id:'',unit:'',area:'',role:[],vendor:''};
   const dlg=P.openDialog({title:'选择模块',width:1000,body:'<div id="dnPick"></div>',onOk:()=>onOk([...selected])});
   const host=dlg.querySelector('#dnPick');
   const contains=(value,query)=>!query||String(value).toLowerCase().includes(query.toLowerCase());
@@ -297,7 +294,7 @@ function selectDevices(ids,onOk){
   function matched(){
     return FP.assets.filter(a=>contains(a.device,applied.device)&&contains(a.id,applied.id)&&
       (!applied.unit||a.unit===applied.unit)&&(!applied.area||a.area===applied.area)&&
-      (!applied.model||a.model===applied.model)&&(!applied.vendor||a.vendor===applied.vendor));
+      (!applied.role.length||applied.role.includes(a.role))&&(!applied.vendor||a.vendor===applied.vendor));
   }
 
   function paint(){
@@ -306,7 +303,7 @@ function selectDevices(ids,onOk){
     const pageSize=5;
     const head=byQuery?'<input type="checkbox" data-page-all aria-label="全选本页">':'';
     const body=rows.map(a=>{
-      const cells=[esc(a.device),`<span class="mono">${FP.esc(a.id)}</span>`,esc(a.unit),esc(a.area),esc(a.model)];
+      const cells=[esc(a.device),`<span class="mono">${FP.esc(a.id)}</span>`,esc(a.unit),esc(a.area),esc(a.role)];
       return byQuery?[`<input type="checkbox" data-pick="${FP.esc(a.id)}" aria-label="选择 ${FP.esc(a.id)}" ${selected.has(a.id)?'checked':''}>`,...cells]
         :[...cells,`<button class="btn-text btn-danger-text" type="button" data-remove="${FP.esc(a.id)}">移除</button>`];
     });
@@ -322,7 +319,7 @@ function selectDevices(ids,onOk){
         <div class="field"><label for="pkArea">所属台区</label>${selectHtml('pkArea',scopeOptions('area'),applied.area)}</div>
       </div>
       <div class="dn-query-grid" data-extra ${extra?'':'hidden'}>
-        <div class="field"><label for="pkModel">终端型号</label>${selectHtml('pkModel',scopeOptions('model'),applied.model)}</div>
+        <div class="field"><label>模块角色</label>${P.moduleRoleSelect(applied.role)}</div>
         <div class="field"><label for="pkVendor">模块厂商</label>${selectHtml('pkVendor',scopeOptions('vendor'),applied.vendor)}</div>
       </div>
       <div class="dn-query-actions">
@@ -331,7 +328,7 @@ function selectDevices(ids,onOk){
         <button class="btn-text" type="button" data-more aria-expanded="${extra}">${extra?'收起条件':'更多条件'}</button>
       </div>
     </form>
-    ${tableHtml(byQuery?[head,'设备名称','设备 ID','所属单位','所属台区','终端型号']:['设备名称','设备 ID','所属单位','所属台区','终端型号','操作'],body,
+    ${tableHtml(byQuery?[head,'设备名称','设备 ID','所属单位','所属台区','模块角色']:['设备名称','设备 ID','所属单位','所属台区','模块角色','操作'],body,
       byQuery?'未查到模块':'暂无已选模块',page,pageSize,'dn-pick-table')}`;
     bind();
   }
@@ -340,6 +337,7 @@ function selectDevices(ids,onOk){
     host.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;page=1;paint();});
     const form=host.querySelector('#dnQuery');
     if(form){
+      const roleFilter=P.bindModuleRoleSelect(form);
       form.onsubmit=e=>{
         e.preventDefault();
         applied={
@@ -347,12 +345,12 @@ function selectDevices(ids,onOk){
           id:form.querySelector('#pkId').value.trim(),
           unit:form.querySelector('#pkUnit').value,
           area:form.querySelector('#pkArea').value,
-          model:form.querySelector('#pkModel').value,
+          role:roleFilter.values(),
           vendor:form.querySelector('#pkVendor').value
         };
         page=1;paint();
       };
-      form.onreset=()=>{applied={device:'',id:'',unit:'',area:'',model:'',vendor:''};page=1;paint();};
+      form.onreset=()=>{applied={device:'',id:'',unit:'',area:'',role:[],vendor:''};page=1;paint();};
       form.querySelector('[data-more]').onclick=()=>{extra=!extra;paint();};
     }
     const all=host.querySelector('[data-page-all]');
@@ -383,8 +381,8 @@ function viewObjects(record){
       <div id="dnObjects" class="mt12"></div>`});
   const host=dlg.querySelector('#dnObjects');
   function paint(){
-    host.innerHTML=tableHtml(['设备名称','设备 ID','所属单位','所属台区','终端型号'],
-      list.map(a=>[esc(a.device),`<span class="mono">${FP.esc(a.id)}</span>`,esc(a.unit),esc(a.area),esc(a.model)]),
+    host.innerHTML=tableHtml(['设备名称','设备 ID','所属单位','所属台区','模块角色'],
+      list.map(a=>[esc(a.device),`<span class="mono">${FP.esc(a.id)}</span>`,esc(a.unit),esc(a.area),esc(a.role)]),
       '当前范围未匹配到设备',page,10);
     bindPager(host,p=>{page=p;paint();});
   }
