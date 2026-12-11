@@ -1,7 +1,7 @@
 /* 故障管理原型共享状态：仅保存浏览器本地样例，不连接现网。 */
 (function () {
   const KEY = 'splc-fault-prototype-v3';
-  const VERSION = 11;
+  const VERSION = 12;
 
   const defaults = {
     version: VERSION,
@@ -68,8 +68,9 @@
       ]
     },
     filterAudit: [],
+    filterRecordSequences: { '20261208': 1 },
     displayFilterResults: [{
-      id:'SRC-20261208-0920', time:'2026-12-08 09:20:00', device:'载波终端-001', node:'STA-0012',
+      id:'FR-20261208-00000001', sourceId:'SRC-20261208-0920', time:'2026-12-08 09:20:00', device:'载波终端-001', node:'STA-0012',
       type:'节点离线', severity:'提示', rule:'DN-002', reason:'计划检修'
     }],
     topology: {
@@ -199,6 +200,25 @@
     return previous;
   }
 
+  function nextFilterRecordId(sequences, time) {
+    const day = String(time || stamp()).slice(0, 10).replace(/-/g, '');
+    const sequence = (sequences[day] || 0) + 1;
+    sequences[day] = sequence;
+    return `FR-${day}-${String(sequence).padStart(8, '0')}`;
+  }
+
+  function migrateFilterRecordIds(previous) {
+    previous.filterRecordSequences = {};
+    const records = [...(previous.displayFilterResults || [])].reverse();
+    records.sort((a, b) => String(a.time || '').localeCompare(String(b.time || '')));
+    for (const record of records) {
+      record.sourceId = record.sourceId || record.id;
+      record.id = nextFilterRecordId(previous.filterRecordSequences, record.time);
+    }
+    previous.version = 12;
+    return previous;
+  }
+
   function load() {
     try {
       let parsed = JSON.parse(localStorage.getItem(KEY));
@@ -207,6 +227,7 @@
       if (parsed?.version === 8) parsed = migrateScopeWithoutAll(parsed);
       if (parsed?.version === 9) parsed = migrateClearReason(parsed);
       if (parsed?.version === 10) parsed = migrateDropModel(parsed);
+      if (parsed?.version === 11) parsed = migrateFilterRecordIds(parsed);
       if (parsed && parsed.version === VERSION) {
         localStorage.setItem(KEY, JSON.stringify(parsed));
         return parsed;
@@ -285,9 +306,11 @@
     const displayRule = ruleFor('显示过滤');
     if (displayRule) {
       state.displayFilterResults.unshift({
-        id:event.sourceId || nextId('SRC'), time:event.time, device:event.device, node:event.node,
+        id:nextFilterRecordId(state.filterRecordSequences, event.time), sourceId:event.sourceId || nextId('SRC'),
+        time:event.time, device:event.device, node:event.node,
         type:event.type, severity:event.severity, rule:displayRule.id, reason:event.reason
       });
+      save();
       return { message:'命中 ' + displayRule.id + '，已记录显示过滤结果' };
     }
     const policy = state.rules.compression;
