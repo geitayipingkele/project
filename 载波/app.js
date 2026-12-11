@@ -319,5 +319,42 @@
     return '<svg viewBox="0 0 ' + size + ' ' + size + '" width="' + size + '" height="' + size + '">' + g + '</svg>';
   }
 
-  window.P = { esc, ico, renderShell, toast, openDialog, openDrawer, pager, sevTag, statusTag, lineChart, barChart, donutChart, SEV, ALARM_STATUS, EVENT_TYPE, MENU };
+  const moduleRoles = ['CCO', 'PCO', 'STA'];
+  function moduleRoleSelect(values = [], emptyLabel = '全部') {
+    return `<details class="module-role-select" data-module-roles>
+      <summary class="select" aria-label="模块角色"></summary>
+      <div class="module-role-options">${moduleRoles.map(role =>
+        `<label><input type="checkbox" value="${role}" ${values.includes(role) ? 'checked' : ''}>${role}</label>`).join('')}</div>
+      <span hidden data-empty-label>${esc(emptyLabel)}</span>
+    </details>`;
+  }
+  function bindModuleRoleSelect(root, onChange) {
+    const control = root.querySelector('[data-module-roles]');
+    const summary = control.querySelector('summary');
+    const boxes = [...control.querySelectorAll('input')];
+    const values = () => boxes.filter(box => box.checked).map(box => box.value);
+    const refresh = () => {
+      const selected = values();
+      summary.textContent = selected.length === moduleRoles.length ? '全部' :
+        selected.join('、') || control.querySelector('[data-empty-label]').textContent;
+    };
+    control.onchange = event => { event.stopPropagation(); refresh(); onChange?.(values()); };
+    control.ontoggle = () => {
+      if (!control.open) return;
+      const bottom = control.closest('.dialog-body')?.getBoundingClientRect().bottom ?? window.innerHeight;
+      const options = control.querySelector('.module-role-options');
+      const bounds = control.getBoundingClientRect();
+      const queryActions = control.closest('form')?.querySelector('.patrol-picker-actions, .dn-query-actions');
+      const clearBelow = Math.min(bottom, queryActions?.getBoundingClientRect().top ?? bottom) - bounds.bottom;
+      control.classList.toggle('opens-up', clearBelow < options.offsetHeight + 4);
+    };
+    control.onfocusout = event => { if (!control.contains(event.relatedTarget)) control.open = false; };
+    control.onkeydown = event => {
+      if (event.key === 'Escape' && control.open) { event.stopPropagation(); control.open = false; summary.focus(); }
+    };
+    refresh();
+    return { values, reset() { boxes.forEach(box => box.checked = box.defaultChecked); refresh(); } };
+  }
+
+  window.P = { esc, ico, renderShell, toast, openDialog, openDrawer, pager, sevTag, statusTag, lineChart, barChart, donutChart, moduleRoles, moduleRoleSelect, bindModuleRoleSelect, SEV, ALARM_STATUS, EVENT_TYPE, MENU };
 })();

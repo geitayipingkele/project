@@ -125,7 +125,7 @@
     if(scope.mode==='assets') return [...new Set(scope.ids)].map(id=>assetById.get(id)).filter(asset=>asset&&(rule.type!=='quality'||asset.role==='STA'));
     return assets.filter(asset=>{
       if(rule.type==='quality'&&asset.role!=='STA') return false;
-      if(rule.type==='offline'&&scope.roles&&!scope.roles.includes(asset.role)) return false;
+      if(scope.roles&&!scope.roles.includes(asset.role)) return false;
       return Object.entries(scope.criteria).every(([key,value])=>!value||asset[key]===value);
     });
   }
