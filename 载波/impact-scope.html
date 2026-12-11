@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>故障影响范围分析 - SPLC载波通信网络管理系统</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app"></div>
+<script src="app.js"></script>
+<script>
+const content = P.renderShell({
+  top: 'alarm', sub: '故障影响范围分析',
+  tabs: [{ label: '首页' }, { label: '故障影响范围分析', on: true }]
+});
+
+/* 影响分析记录：分析编号 / 根因分析编号 / 故障节点标识 / 故障类型 / 受影响设备 / 台区标识 / 持续时间 / 严重程度 / 分析时间 */
+const IMPACTS = [
+  {
+    id: 'IA20261028001', root: 'RA20261028001', node: '20:25:12:30:00:05', fault: '链路中断',
+    rootConcl: '上级代理节点下行信道受同频干扰，导致该 STA 信道质量降至「差」',
+    devices: 6, zones: ['广州-黄埔-科城F25 台区'], zoneCount: 1, dur: 2520, sev: '较重', time: '2026-10-28 21:08:40',
+    list: [
+      { d: '20:25:12:30:00:05', lv: 2, way: '直接影响' },
+      { d: '20:25:04:03:00:90', lv: 3, way: '直接影响' },
+      { d: '20:25:04:03:00:89', lv: 3, way: '直接影响' },
+      { d: '20:25:10:10:00:16', lv: 3, way: '间接影响' },
+      { d: '20:25:10:10:00:24', lv: 4, way: '间接影响' },
+      { d: '20:25:10:10:00:28', lv: 4, way: '间接影响' }
+    ],
+    direct: ['…12:30:05', '…03:00:90', '…03:00:89'],
+    indirect: ['…10:00:16', '…10:00:24', '…10:00:28']
+  },
+  {
+    id: 'IA20261028002', root: 'RA20261028002', node: '00:11:11:00:00:60', fault: '节点离线',
+    rootConcl: 'CCO 上行通信模块硬件故障，下挂节点全部失去上行通道',
+    devices: 23, zones: ['广州-黄埔-科城F25 台区', '广州-黄埔-科城F26 台区', '广州-黄埔-科城F27 台区'], zoneCount: 3, dur: 5460, sev: '严重', time: '2026-10-28 21:31:12',
+    list: [
+      { d: '00:11:11:00:00:60', lv: 1, way: '直接影响' },
+      { d: '000000000083', lv: 2, way: '直接影响' },
+      { d: '000000000015', lv: 2, way: '直接影响' },
+      { d: '012500139970', lv: 3, way: '间接影响' },
+      { d: '20:25:10:10:00:16', lv: 3, way: '间接影响' },
+      { d: '20:25:10:10:00:24', lv: 4, way: '间接影响' }
+    ],
+    direct: ['00:11:11:00:00:60', '000000000083', '000000000015'],
+    indirect: ['012500139970', '…10:00:16', '…10:00:24']
+  },
+  {
+    id: 'IA20261028003', root: 'RA20261028003', node: '012500139970', fault: '节点离线',
+    rootConcl: '表箱进线供电异常，同表箱 3 个节点同时掉电离线',
+    devices: 3, zones: ['广州-黄埔-科城F25 台区'], zoneCount: 1, dur: 1740, sev: '一般', time: '2026-10-28 19:45:30',
+    list: [
+      { d: '012500139970', lv: 3, way: '直接影响' },
+      { d: '20:25:10:10:00:31', lv: 3, way: '直接影响' },
+      { d: '20:25:10:10:00:32', lv: 3, way: '直接影响' }
+    ],
+    direct: ['012500139970', '…10:00:31', '…10:00:32'],
+    indirect: []
+  },
+  {
+    id: 'IA20261028004', root: 'RA20261028005', node: '000000000083', fault: '节点离线',
+    rootConcl: '代理节点本体故障，下挂 9 个 STA 同步失去响应',
+    devices: 10, zones: ['广州-黄埔-科城F26 台区'], zoneCount: 1, dur: 3120, sev: '较重', time: '2026-10-28 17:22:05',
+    list: [
+      { d: '000000000083', lv: 2, way: '直接影响' },
+      { d: '20:25:04:03:00:71', lv: 3, way: '直接影响' },
+      { d: '20:25:04:03:00:72', lv: 3, way: '直接影响' },
+      { d: '20:25:10:10:00:41', lv: 4, way: '间接影响' },
+      { d: '20:25:10:10:00:42', lv: 4, way: '间接影响' }
+    ],
+    direct: ['000000000083', '…03:00:71', '…03:00:72'],
+    indirect: ['…10:00:41', '…10:00:42']
+  },
+  {
+    id: 'IA20261028005', root: 'RA20261028004', node: '20:25:12:30:00:05', fault: '设备异常',
+    rootConcl: '通信模块固件异常导致反复看门狗复位，节点周期性失联',
+    devices: 1, zones: ['广州-黄埔-科城F25 台区'], zoneCount: 1, dur: 900, sev: '一般', time: '2026-10-28 20:25:44',
+    list: [{ d: '20:25:12:30:00:05', lv: 2, way: '直接影响' }],
+    direct: ['20:25:12:30:00:05'],
+    indirect: []
+  },
+  {
+    id: 'IA20261028006', root: 'RA20261028007', node: '20:25:10:10:00:24', fault: '设备异常',
+    rootConcl: '表箱供电电压偏低，节点欠压复位 5 次',
+    devices: 1, zones: ['广州-黄埔-科城F25 台区'], zoneCount: 1, dur: 1260, sev: '一般', time: '2026-10-28 15:36:18',
+    list: [{ d: '20:25:10:10:00:24', lv: 3, way: '直接影响' }],
+    direct: ['…10:00:24'],
+    indirect: []
+  }
+];
+
+let faultFilter = '全部', sevFilter = '全部', from = '', to = '', page = 1;
+const pageSize = 20;
+let curTopo = IMPACTS[0].id;
+
+const durText = s => s >= 3600
+  ? (s / 3600).toFixed(1) + ' 小时'
+  : (s >= 60 ? Math.floor(s / 60) + ' 分 ' + (s % 60) + ' 秒' : s + ' 秒');
+
+function filtered() {
+  return IMPACTS.filter(r => {
+    if (faultFilter !== '全部' && r.fault !== faultFilter) return false;
+    if (sevFilter !== '全部' && r.sev !== sevFilter) return false;
+    const day = r.time.slice(0, 10);
+    if (from && day < from) return false;
+    if (to && day > to) return false;
+    return true;
+  });
+}
+
+/* 影响范围拓扑图：故障节点为根，直接影响 / 间接影响分色 */
+function topoSvg(it) {
+  const W = 900, PAD = 16;
+  const RED = '#f56c6c', AMBER = '#e6a23c', BLUE = '#2159fc';
+  const rowY = [8, 84, 160];
+  const boxH = 34;
+
+  function row(items, y, color, fill, textColor) {
+    if (!items.length) return '';
+    const n = items.length;
+    const gap = 14;
+    const bw = Math.min(150, (W - 2 * PAD - (n - 1) * gap) / n);
+    const total = n * bw + (n - 1) * gap;
+    const x0 = (W - total) / 2;
+    return items.map((t, i) => {
+      const x = x0 + i * (bw + gap);
+      return `<g>
+        <rect x="${x}" y="${y}" width="${bw}" height="${boxH}" rx="5" fill="${fill}" stroke="${color}" stroke-width="1"/>
+        <text x="${x + bw / 2}" y="${y + 21}" text-anchor="middle" font-size="10" fill="${textColor}">${t}</text>
+      </g>`;
+    }).join('');
+  }
+
+  const centers = (n, y) => {
+    if (!n) return [];
+    const gap = 14, bw = Math.min(150, (W - 2 * PAD - (n - 1) * gap) / n);
+    const total = n * bw + (n - 1) * gap, x0 = (W - total) / 2;
+    return Array.from({ length: n }, (_, i) => ({ x: x0 + i * (bw + gap) + bw / 2, y: y + boxH }));
+  };
+
+  const rootC = { x: W / 2, y: rowY[0] + boxH };
+  const dC = centers(it.direct.length, rowY[1]);
+  const iC = centers(it.indirect.length, rowY[2]);
+
+  let lines = '';
+  dC.forEach(c => { lines += `<path d="M${rootC.x} ${rootC.y} L${c.x} ${rowY[1]}" stroke="${RED}" stroke-width="1.4" fill="none"/>`; });
+  iC.forEach((c, i) => {
+    const p = dC.length ? dC[Math.min(dC.length - 1, Math.floor(i * dC.length / Math.max(1, iC.length)))] : rootC;
+    lines += `<path d="M${p.x} ${p.y} L${c.x} ${rowY[2]}" stroke="${AMBER}" stroke-width="1.4" fill="none"/>`;
+  });
+
+  const h = 226;
+  return `<svg viewBox="0 0 ${W} ${h}" width="100%" height="${h}">
+    ${lines}
+    <g>
+      <rect x="${W / 2 - 78}" y="${rowY[0]}" width="156" height="${boxH}" rx="5" fill="#fff1f0" stroke="${RED}" stroke-width="1.5"/>
+      <text x="${W / 2}" y="${rowY[0] + 15}" text-anchor="middle" font-size="10" fill="#cf1322">故障节点</text>
+      <text x="${W / 2}" y="${rowY[0] + 28}" text-anchor="middle" font-size="10" fill="#cf1322">${it.node}</text>
+    </g>
+    ${row(it.direct, rowY[1], AMBER, '#fff7e6', '#ad6800')}
+    ${row(it.indirect, rowY[2], BLUE, '#ebeffe', '#1d39c4')}
+    <g font-size="10" fill="#606266">
+      <rect x="${PAD}" y="${h - 22}" width="9" height="9" rx="2" fill="#fff1f0" stroke="${RED}"/>
+      <text x="${PAD + 14}" y="${h - 14}">故障节点（根）</text>
+      <rect x="${PAD + 110}" y="${h - 22}" width="9" height="9" rx="2" fill="#fff7e6" stroke="${AMBER}"/>
+      <text x="${PAD + 124}" y="${h - 14}">直接影响</text>
+      <rect x="${PAD + 196}" y="${h - 22}" width="9" height="9" rx="2" fill="#ebeffe" stroke="${BLUE}"/>
+      <text x="${PAD + 210}" y="${h - 14}">间接影响</text>
+      <text x="${W - PAD}" y="${h - 14}" text-anchor="end" fill="#909399">受影响设备 ${it.devices} 台 · 台区 ${it.zoneCount} 个 · 持续 ${durText(it.dur)}</text>
+    </g>
+  </svg>`;
+}
+
+function render() {
+  const list = filtered();
+  const pageList = list.slice((page - 1) * pageSize, page * pageSize);
+  const topo = IMPACTS.find(i => i.id === curTopo) || IMPACTS[0];
+
+  content.innerHTML = `
+  <div class="panel">
+    <div class="panel-head">影响范围拓扑<span class="sub">故障节点为根，按拓扑关系逐级展开子树</span>
+      <span class="spacer"></span>
+      <select class="select" id="selTopo" style="height:30px;min-width:280px">
+        ${IMPACTS.map(i => `<option value="${i.id}" ${i.id === topo.id ? 'selected' : ''}>${i.id} · ${i.node} · ${i.fault}</option>`).join('')}
+      </select>
+    </div>
+    <div style="border:1px solid #ebeef5;border-radius:6px;padding:6px;background:#fcfcff">${topoSvg(topo)}</div>
+  </div>
+
+  <div class="panel" style="margin-top:12px">
+    <div class="toolbar">
+      <div class="field"><label>故障类型</label>
+        <select class="select" id="fFault" style="min-width:120px">${['全部', '节点离线', '链路中断', '设备异常'].map(t => `<option ${faultFilter === t ? 'selected' : ''}>${t}</option>`).join('')}</select>
+      </div>
+      <div class="field"><label>严重程度</label>
+        <select class="select" id="fSev" style="min-width:110px">${['全部', '严重', '较重', '一般'].map(t => `<option ${sevFilter === t ? 'selected' : ''}>${t}</option>`).join('')}</select>
+      </div>
+      <div class="field"><label>分析时间</label>
+        <input class="input" type="date" id="dFrom" value="${from}" style="min-width:148px"><span class="muted">至</span>
+        <input class="input" type="date" id="dTo" value="${to}" style="min-width:148px">
+      </div>
+      <button class="btn btn-primary" id="btnQuery">查询</button>
+      <button class="btn" id="btnReset">重置</button>
+    </div>
+    <div class="hint mt8">受影响设备取自故障时刻拓扑关系中故障节点及其下级节点；严重程度按影响分析规则的分级标准评估（受影响设备数 ≥50 为严重、≥10 为较重）。</div>
+  </div>
+
+  <div class="panel" style="margin-top:12px">
+    <div class="panel-head">分析结果<span class="sub">共 ${list.length} 条</span></div>
+    <div class="table-wrap">
+      <table class="tb tb-fixed">
+        <thead><tr>
+          <th class="col-idx">序号</th>
+          <th style="width:132px">分析编号</th>
+          <th style="width:176px">故障节点</th>
+          <th style="width:88px">故障类型</th>
+          <th style="width:104px">受影响设备数</th>
+          <th style="width:96px">受影响台区</th>
+          <th style="width:110px">持续时间</th>
+          <th style="width:84px">严重程度</th>
+          <th style="width:136px">分析时间</th>
+          <th style="width:74px">操作</th>
+        </tr></thead>
+        <tbody>
+          ${pageList.length ? pageList.map((r, i) => `<tr>
+            <td class="col-idx">${(page - 1) * pageSize + i + 1}</td>
+            <td class="mono">${r.id}</td>
+            <td class="mono"><div class="ellip" title="${P.esc(r.node)}">${P.esc(r.node)}</div></td>
+            <td>${r.fault}</td>
+            <td>${r.devices} 台</td>
+            <td>${r.zoneCount} 个</td>
+            <td>${durText(r.dur)}</td>
+            <td><span class="tag ${r.sev === '严重' ? 'tag-critical' : r.sev === '较重' ? 'tag-major' : 'tag-gray'}">${r.sev}</span></td>
+            <td class="nowrap">${r.time}</td>
+            <td class="ops"><button class="btn-text" data-detail="${r.id}">详情</button></td>
+          </tr>`).join('') : '<tr><td colspan="10" class="empty">当前筛选条件下暂无影响分析记录</td></tr>'}
+        </tbody>
+      </table>
+    </div>
+    <div id="pagerBox"></div>
+  </div>`;
+
+  content.querySelector('#selTopo').onchange = e => { curTopo = e.target.value; render(); };
+  content.querySelector('#btnQuery').onclick = () => {
+    faultFilter = content.querySelector('#fFault').value;
+    sevFilter = content.querySelector('#fSev').value;
+    from = content.querySelector('#dFrom').value;
+    to = content.querySelector('#dTo').value;
+    page = 1; render(); P.toast('查询完成，共 ' + filtered().length + ' 条');
+  };
+  content.querySelector('#btnReset').onclick = () => { faultFilter = '全部'; sevFilter = '全部'; from = ''; to = ''; page = 1; render(); };
+  content.querySelectorAll('[data-detail]').forEach(b => b.onclick = () => showDetail(b.dataset.detail));
+  if (page > Math.max(1, Math.ceil(list.length / pageSize))) page = 1;
+  content.querySelector('#pagerBox').appendChild(P.pager(list.length, page, pageSize, p => { page = p; render(); }));
+}
+
+function showDetail(id) {
+  const r = IMPACTS.find(x => x.id === id);
+  P.openDrawer({
+    title: '影响范围分析详情', width: 760, body: `
+      <div class="sect-title" style="margin-top:0">故障信息</div>
+      <div class="kv">
+        <div class="item"><span class="k">分析编号</span><span class="v mono">${r.id}</span></div>
+        <div class="item"><span class="k">根因分析编号</span><span class="v mono">${r.root}</span></div>
+        <div class="item"><span class="k">故障节点</span><span class="v mono">${P.esc(r.node)}</span></div>
+        <div class="item"><span class="k">故障类型</span><span class="v">${r.fault}</span></div>
+        <div class="item full"><span class="k">根因结论</span><span class="v">${P.esc(r.rootConcl)}</span></div>
+      </div>
+
+      <div class="sect-title">受影响设备<span class="sub" style="font-size:12px;font-weight:400;color:var(--text-4);margin-left:4px">共 ${r.devices} 台</span></div>
+      <div class="table-wrap"><table class="tb">
+        <thead><tr><th style="width:52px">序号</th><th>设备标识</th><th style="width:86px">节点层级</th><th style="width:100px">影响方式</th></tr></thead>
+        <tbody>
+          ${r.list.map((d, i) => `<tr>
+            <td>${i + 1}</td>
+            <td class="mono">${P.esc(d.d)}</td>
+            <td>${d.lv} 级</td>
+            <td><span class="tag ${d.way === '直接影响' ? 'tag-major' : 'tag-blue'}">${d.way}</span></td>
+          </tr>`).join('')}
+        </tbody>
+      </table></div>
+
+      <div class="sect-title">台区范围与持续时间</div>
+      <div class="kv">
+        <div class="item"><span class="k">受影响台区</span><span class="v">${r.zoneCount} 个</span></div>
+        <div class="item"><span class="k">持续时间</span><span class="v">${r.dur} 秒（${durText(r.dur)}）</span></div>
+        <div class="item"><span class="k">严重程度</span><span class="v"><span class="tag ${r.sev === '严重' ? 'tag-critical' : r.sev === '较重' ? 'tag-major' : 'tag-gray'}">${r.sev}</span></span></div>
+        <div class="item"><span class="k">分析时间</span><span class="v">${r.time}</span></div>
+        <div class="item full"><span class="k">台区清单</span><span class="v">${r.zones.map(z => P.esc(z)).join('；')}</span></div>
+      </div>
+
+      <div class="sect-title">影响范围拓扑图</div>
+      <div style="border:1px solid #ebeef5;border-radius:6px;padding:6px;background:#fcfcff">${topoSvg(r)}</div>
+      <div class="mt12" style="display:flex;gap:10px">
+        <button class="btn" id="btnFullTopo">全屏查看拓扑</button>
+        <button class="btn" id="btnGotoTopo">返回拓扑视图</button>
+      </div>`
+  });
+
+  const btn = document.getElementById('btnFullTopo');
+  if (btn) btn.onclick = () => P.openDialog({
+    title: '影响范围拓扑 · ' + r.id, width: 960, footer: '<button class="btn" data-close>关闭</button>',
+    body: `<div style="border:1px solid #ebeef5;border-radius:6px;padding:6px;background:#fcfcff">${topoSvg(r)}</div>
+      <div class="hint mt8">以故障节点为根展示其子树，直接影响与间接影响分色标识；跨台区影响按受影响设备所属台区归集。</div>`
+  });
+  const g2 = document.getElementById('btnGotoTopo');
+  if (g2) g2.disabled = true;
+}
+
+render();
+</script>
+</body>
+</html>

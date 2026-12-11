@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>故障根因分析 - SPLC载波通信网络管理系统</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app"></div>
+<script src="app.js"></script>
+<script>
+const content = P.renderShell({
+  top: 'alarm', sub: '故障根因分析',
+  tabs: [{ label: '首页' }, { label: '故障根因分析', on: true }]
+});
+
+/* 根因分析记录：分析编号 / 检测结果编号 / 节点标识 / 节点类型 / 故障类型 / 根因类型 / 关联条件 / 证据信息 / 根因结论 / 处理建议 / 分析时间 */
+const ROOTS = [
+  {
+    id: 'RA20261028001', detect: 'DR20261028002', node: '20:25:12:30:00:05', type: 'STA', fault: '链路中断',
+    root: '链路质量劣化', rule: 'R-FR-011', cond: '同一上级代理节点下 ≥3 个节点同时离线', parent: '00:11:11:00:00:60', level: 2,
+    concl: '上级代理节点 00:11:11:00:00:60 下行信道受同频干扰，导致该 STA 信道质量降至「差」，非节点本体故障',
+    advice: '1. 核查代理节点下行信道占用与同频干扰源；2. 调整该 STA 的通信频段或路由层级；3. 观察 2 个检测周期后复测信噪比。',
+    time: '2026-10-28 21:02:14',
+    evidence: [
+      { t: '2026-10-28 19:02:11', k: '节点变更记录', v: '上级代理节点由 00:00:00:00:00:15 变更为 00:11:11:00:00:60，节点层级 3→2' },
+      { t: '2026-10-28 19:05:40', k: '通信质量', v: '信噪比 14.1dB → 4.8dB，通信成功率 96.8% → 86.4%' },
+      { t: '2026-10-28 20:58:40', k: '关联告警', v: '链路中断告警（A20261028007），连续 2 个周期信道质量为「差」' },
+      { t: '2026-10-28 21:00:00', k: '离网原因', v: '离网原因字典匹配：信道质量劣化，非设备掉电' }
+    ]
+  },
+  {
+    id: 'RA20261028002', detect: 'DR20261028001', node: '00:11:11:00:00:60', type: 'CCO', fault: '节点离线',
+    root: '设备硬件故障', rule: 'R-FR-011', cond: '同一上级代理节点下 ≥3 个节点同时离线', parent: '—（主节点）', level: 1,
+    concl: 'CCO 光模块告警与心跳超时同时发生，判定为 CCO 上行通信模块硬件故障',
+    advice: '1. 现场更换 CCO 上行光模块；2. 恢复后核对下级节点重入网情况；3. 同步检查备用通道可用性。',
+    time: '2026-10-28 21:24:30',
+    evidence: [
+      { t: '2026-10-28 21:12:00', k: '设备日志', v: 'CCO 上报光模块 LOS 告警，上行链路中断' },
+      { t: '2026-10-28 21:20:00', k: '节点离线告警', v: '心跳连续 3 个周期超时，判定节点离线' },
+      { t: '2026-10-28 21:21:30', k: '拓扑快照', v: '该 CCO 下挂 12 个 PCO、240 个 STA 全部失去上行通道' }
+    ]
+  },
+  {
+    id: 'RA20261028003', detect: 'DR20261028004', node: '012500139970', type: 'STA', fault: '节点离线',
+    root: '供电异常', rule: 'R-FR-011', cond: '同一上级代理节点下 ≥3 个节点同时离线', parent: '20:25:12:30:00:05', level: 3,
+    concl: '该 STA 与同表箱 2 个节点同时离线，且离网原因为掉电，判定为表箱供电异常',
+    advice: '1. 核查表箱进线开关与熔断器；2. 与台区停电记录比对，排除计划停役；3. 恢复供电后确认节点自动重入网。',
+    time: '2026-10-28 19:40:08',
+    evidence: [
+      { t: '2026-10-28 19:28:02', k: '离网原因', v: '节点上报离网原因为「掉电」，非通信中断' },
+      { t: '2026-10-28 19:31:55', k: '关联告警', v: '节点离线告警（A20261028005），连续 4 个路由周期通信成功率为 0' },
+      { t: '2026-10-28 19:33:10', k: '同表箱比对', v: '同表箱 20:25:10:10:00:31、20:25:10:10:00:32 同时离线' }
+    ]
+  },
+  {
+    id: 'RA20261028004', detect: 'DR20261028003', node: '20:25:12:30:00:05', type: 'STA', fault: '设备异常',
+    root: '设备硬件故障', rule: 'R-FR-011', cond: '同一上级代理节点下 ≥3 个节点同时离线', parent: '00:11:11:00:00:60', level: 2,
+    concl: '看门狗复位累计 6 次且集中在近 2 小时，判定为通信模块固件异常导致反复复位',
+    advice: '1. 远程升级通信模块固件至 V2.3.1；2. 升级后观察 24 小时复位次数；3. 仍异常则现场更换模块。',
+    time: '2026-10-28 20:18:55',
+    evidence: [
+      { t: '2026-10-28 18:40:12', k: '复位记录', v: '首次看门狗复位，复位次数 1' },
+      { t: '2026-10-28 20:05:33', k: '复位记录', v: '复位次数累计 5 次，全部为看门狗复位' },
+      { t: '2026-10-28 20:12:00', k: '关联告警', v: '设备异常告警（A20261028006），复位次数达阈值 5' }
+    ]
+  },
+  {
+    id: 'RA20261028005', detect: 'DR20261028006', node: '000000000083', type: 'PCO', fault: '节点离线',
+    root: '代理节点故障', rule: 'R-FR-011', cond: '同一上级代理节点下 ≥3 个节点同时离线', parent: '00:11:11:00:00:60', level: 2,
+    concl: '该 PCO 下挂 9 个 STA 同时失去响应，判定为代理节点本体故障而非链路问题',
+    advice: '1. 现场核查 PCO 供电与通信模块；2. 临时将该 PCO 下挂 STA 切换至邻近代理节点；3. 修复后恢复原拓扑。',
+    time: '2026-10-28 17:15:22',
+    evidence: [
+      { t: '2026-10-28 17:02:40', k: '拓扑通信', v: '该 PCO 连续 2 个周期拓扑通信无响应' },
+      { t: '2026-10-28 17:06:12', k: '关联告警', v: '节点离线告警，下挂 9 个 STA 同步失联' },
+      { t: '2026-10-28 17:08:00', k: '节点变更记录', v: '近 24 小时无层级或代理关系变更，排除配置变更' }
+    ]
+  },
+  {
+    id: 'RA20261028006', detect: 'DR20261028005', node: '20:25:10:10:00:16', type: 'STA', fault: '链路中断',
+    root: '链路质量劣化', rule: 'R-FR-011', cond: '同一上级代理节点下 ≥3 个节点同时离线', parent: '20:25:12:30:00:05', level: 3,
+    concl: '上级代理节点信道拥塞导致下级链路质量下降，干扰源来自同台区充电桩设备',
+    advice: '1. 与充电桩运维方确认设备投运时段；2. 调整载波频段避开干扰；3. 复测该节点抄表成功率。',
+    time: '2026-10-28 18:50:12',
+    evidence: [
+      { t: '2026-10-28 18:20:00', k: '通信质量', v: '信噪比由 17.8dB 降至 13.2dB，成功率 97.9% → 96.3%' },
+      { t: '2026-10-28 18:44:00', k: '关联告警', v: '链路中断告警，连续 2 个周期信道质量为「差」' },
+      { t: '2026-10-28 18:46:30', k: '同频比对', v: '同台区 3 个 STA 同时段质量下降，呈区域性特征' }
+    ]
+  },
+  {
+    id: 'RA20261028007', detect: 'DR20261028007', node: '20:25:10:10:00:24', type: 'STA', fault: '设备异常',
+    root: '供电异常', rule: 'R-FR-011', cond: '同一上级代理节点下 ≥3 个节点同时离线', parent: '20:25:10:10:00:16', level: 3,
+    concl: '欠压复位 5 次且发生在用电高峰时段，判定为表箱供电电压偏低',
+    advice: '1. 测量表箱进线电压并记录低谷/高峰差异；2. 反馈台区电压治理；3. 加装稳压模块评估。',
+    time: '2026-10-28 15:30:40',
+    evidence: [
+      { t: '2026-10-28 12:10:22', k: '复位记录', v: '首次欠压复位，发生于 12:08' },
+      { t: '2026-10-28 15:18:05', k: '复位记录', v: '复位次数累计 5 次，全部为欠压复位' },
+      { t: '2026-10-28 15:22:40', k: '关联告警', v: '设备异常告警，复位原因属异常类别' }
+    ]
+  },
+  {
+    id: 'RA20261027012', detect: 'DR20261027018', node: '031180117606000000001122', type: 'STA', fault: '设备异常',
+    root: '配置错误', rule: 'R-FR-011', cond: '同一上级代理节点下 ≥3 个节点同时离线', parent: '20:25:10:10:00:28', level: 3,
+    concl: '该节点相序类型判定为 CBA（逆相序），与档案登记的 ABC 不一致，判定为接线配置错误',
+    advice: '1. 现场核对电压/电流接线顺序；2. 更正档案相序类型；3. 复测过零数据确认相序为 ABC。',
+    time: '2026-10-27 16:40:09',
+    evidence: [
+      { t: '2026-10-27 16:12:00', k: '过零检测', v: '电压过零 3.412ms、电流过零 8.907ms，判定相序类型 CBA' },
+      { t: '2026-10-27 16:15:30', k: '关联告警', v: '相序不对告警（A20261028008），相序类型 CBA' },
+      { t: '2026-10-27 16:20:00', k: '档案比对', v: '档案登记相序类型为 ABC，与检测结果不一致' }
+    ]
+  }
+];
+
+let faultFilter = '全部', rootFilter = '全部', from = '', to = '', page = 1;
+const pageSize = 20;
+
+function filtered() {
+  return ROOTS.filter(r => {
+    if (faultFilter !== '全部' && r.fault !== faultFilter) return false;
+    if (rootFilter !== '全部' && r.root !== rootFilter) return false;
+    const day = r.time.slice(0, 10);
+    if (from && day < from) return false;
+    if (to && day > to) return false;
+    return true;
+  });
+}
+
+function render() {
+  const list = filtered();
+  const pageList = list.slice((page - 1) * pageSize, page * pageSize);
+  const rootTypes = ['代理节点故障', '链路质量劣化', '设备硬件故障', '供电异常', '配置错误'];
+
+  content.innerHTML = `
+  <div class="panel">
+    <div class="toolbar">
+      <div class="field"><label>故障类型</label>
+        <select class="select" id="fFault" style="min-width:120px">${['全部', '节点离线', '链路中断', '设备异常'].map(t => `<option ${faultFilter === t ? 'selected' : ''}>${t}</option>`).join('')}</select>
+      </div>
+      <div class="field"><label>根因类型</label>
+        <select class="select" id="fRoot" style="min-width:130px">${['全部'].concat(rootTypes).map(t => `<option ${rootFilter === t ? 'selected' : ''}>${t}</option>`).join('')}</select>
+      </div>
+      <div class="field"><label>分析时间</label>
+        <input class="input" type="date" id="dFrom" value="${from}" style="min-width:148px"><span class="muted">至</span>
+        <input class="input" type="date" id="dTo" value="${to}" style="min-width:148px">
+      </div>
+      <button class="btn btn-primary" id="btnQuery">查询</button>
+      <button class="btn" id="btnReset">重置</button>
+    </div>
+    <div class="hint mt8">以故障检测结果为输入，按故障类型匹配故障关联规则，结合拓扑关系、节点变更记录、离网原因与告警历史定位根本原因，每条结论附证据信息与处理建议。</div>
+  </div>
+
+  <div class="panel" style="margin-top:12px">
+    <div class="panel-head">分析结果<span class="sub">共 ${list.length} 条</span></div>
+    <div class="table-wrap">
+      <table class="tb tb-fixed">
+        <thead><tr>
+          <th class="col-idx">序号</th>
+          <th style="width:132px">分析编号</th>
+          <th style="width:176px">故障节点</th>
+          <th style="width:78px">节点类型</th>
+          <th style="width:88px">故障类型</th>
+          <th style="width:110px">根因类型</th>
+          <th>根因结论</th>
+          <th style="width:136px">分析时间</th>
+          <th style="width:74px">操作</th>
+        </tr></thead>
+        <tbody>
+          ${pageList.length ? pageList.map((r, i) => `<tr>
+            <td class="col-idx">${(page - 1) * pageSize + i + 1}</td>
+            <td class="mono">${r.id}</td>
+            <td class="mono"><div class="ellip" title="${P.esc(r.node)}">${P.esc(r.node)}</div></td>
+            <td><span class="tag tag-gray">${r.type}</span></td>
+            <td>${r.fault}</td>
+            <td><span class="tag tag-major">${r.root}</span></td>
+            <td><div class="ellip" title="${P.esc(r.concl)}">${P.esc(r.concl)}</div></td>
+            <td class="nowrap">${r.time}</td>
+            <td class="ops"><button class="btn-text" data-detail="${r.id}">详情</button></td>
+          </tr>`).join('') : '<tr><td colspan="9" class="empty">当前筛选条件下暂无根因分析记录</td></tr>'}
+        </tbody>
+      </table>
+    </div>
+    <div id="pagerBox"></div>
+  </div>`;
+
+  content.querySelector('#btnQuery').onclick = () => {
+    faultFilter = content.querySelector('#fFault').value;
+    rootFilter = content.querySelector('#fRoot').value;
+    from = content.querySelector('#dFrom').value;
+    to = content.querySelector('#dTo').value;
+    page = 1; render(); P.toast('查询完成，共 ' + filtered().length + ' 条');
+  };
+  content.querySelector('#btnReset').onclick = () => { faultFilter = '全部'; rootFilter = '全部'; from = ''; to = ''; page = 1; render(); };
+  content.querySelectorAll('[data-detail]').forEach(b => b.onclick = () => showDetail(b.dataset.detail));
+  if (page > Math.max(1, Math.ceil(list.length / pageSize))) page = 1;
+  content.querySelector('#pagerBox').appendChild(P.pager(list.length, page, pageSize, p => { page = p; render(); }));
+}
+
+function showDetail(id) {
+  const r = ROOTS.find(x => x.id === id);
+  P.openDrawer({
+    title: '根因分析详情', width: 720, body: `
+      <div class="sect-title" style="margin-top:0">根因结论</div>
+      <div class="kv">
+        <div class="item"><span class="k">分析编号</span><span class="v mono">${r.id}</span></div>
+        <div class="item"><span class="k">检测结果编号</span><span class="v mono">${r.detect}</span></div>
+        <div class="item"><span class="k">故障节点</span><span class="v mono">${P.esc(r.node)}</span></div>
+        <div class="item"><span class="k">节点类型</span><span class="v">${r.type}</span></div>
+        <div class="item"><span class="k">故障类型</span><span class="v">${r.fault}</span></div>
+        <div class="item"><span class="k">根因类型</span><span class="v"><span class="tag tag-major">${r.root}</span></span></div>
+        <div class="item"><span class="k">上级代理节点</span><span class="v mono">${P.esc(r.parent)}</span></div>
+        <div class="item"><span class="k">节点层级</span><span class="v">${r.level} 级</span></div>
+        <div class="item"><span class="k">分析时间</span><span class="v">${r.time}</span></div>
+        <div class="item"><span class="k">命中关联规则</span><span class="v mono">${r.rule}</span></div>
+        <div class="item full"><span class="k">关联条件</span><span class="v">${P.esc(r.cond)}</span></div>
+      </div>
+      <div style="background:#fafbfe;border:1px solid #ebeef5;border-radius:6px;padding:12px 14px;line-height:1.9;margin-top:12px">
+        <b style="color:#1f2329">根因结论</b><br>
+        <span style="color:#606266">${P.esc(r.concl)}</span>
+      </div>
+      <div class="sect-title">证据信息<span class="sub" style="font-size:12px;font-weight:400;color:var(--text-4);margin-left:4px">按时间顺序</span></div>
+      <div class="table-wrap"><table class="tb">
+        <thead><tr><th style="width:136px">时间</th><th style="width:106px">证据来源</th><th>证据内容</th></tr></thead>
+        <tbody>
+          ${r.evidence.map(e => `<tr>
+            <td class="nowrap">${e.t}</td>
+            <td><span class="tag tag-gray">${e.k}</span></td>
+            <td>${P.esc(e.v)}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table></div>
+      <div class="sect-title">处理建议</div>
+      <div style="background:#f7f9ff;border:1px solid #e4e7ed;border-radius:6px;padding:12px 14px;line-height:1.9;color:#606266">${P.esc(r.advice)}</div>
+      <div class="hint mt12">溯源入口：拓扑视图 / 通信拓扑可查看该节点拓扑位置，网络管理 / 节点变更记录可查看变更明细。</div>`
+  });
+}
+
+render();
+</script>
+</body>
+</html>

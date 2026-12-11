@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>通信质量评分 - SPLC载波通信网络管理系统</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app"></div>
+<script src="app.js"></script>
+<script src="net-analysis.js"></script>
+<script>
+const content = P.renderShell({
+  top: 'net', sub: '通信质量评分',
+  tabs: [{ label: '首页' }, { label: '通信质量评分', on: true }]
+});
+
+const NODES = [
+  ['00:11:11:00:00:60', 'CCO'],
+  ['000000000083', 'PCO'],
+  ['000000000091', 'PCO'],
+  ['20:25:12:30:00:05', 'STA'],
+  ['012500139970', 'STA'],
+  ['20:25:10:10:00:16', 'STA']
+];
+
+/* 八项指标：raw 为节点原始值，norm 为归一化结果；聚合值与子项得分由本次演示数据呈现 */
+const QM = [
+  { id: 'Q1', name: '节点信道状态信息', unit: '等级', raw: ['良好', '良好', '一般', '一般', '较差', '良好'], norm: [0.86, 0.82, 0.66, 0.62, 0.44, 0.78] },
+  { id: 'Q2', name: '信号衰减', unit: 'dB', raw: [62.4, 60.1, 68.8, 71.2, 79.5, 64.3], norm: [0.82, 0.85, 0.74, 0.70, 0.60, 0.80] },
+  { id: 'Q3', name: '信噪比', unit: 'dB', raw: [21.6, 20.4, 17.8, 16.2, 13.5, 19.1], norm: [0.86, 0.82, 0.71, 0.65, 0.54, 0.76] },
+  { id: 'Q4', name: '运行状态', unit: '', raw: ['在线', '在线', '在线', '在线', '离线', '在线'], norm: [1, 1, 1, 1, 0, 1] },
+  { id: 'Q5', name: '上行通信成功率', unit: '%', raw: [98.6, 98.1, 96.4, 95.2, 91.8, 97.3], norm: [0.986, 0.981, 0.964, 0.952, 0.918, 0.973] },
+  { id: 'Q6', name: '下行通信成功率', unit: '%', raw: [98.2, 97.6, 95.8, 94.6, 90.4, 96.8], norm: [0.982, 0.976, 0.958, 0.946, 0.904, 0.968] },
+  { id: 'Q7', name: '代理变更次数', unit: '次', raw: [1, 1, 2, 3, 5, 2], norm: [0.90, 0.90, 0.80, 0.70, 0.50, 0.80] },
+  { id: 'Q8', name: '抄表成功率', unit: '%', raw: [97.8, 97.1, 95.6, 94.2, 89.6, 96.4], norm: [0.978, 0.971, 0.956, 0.942, 0.896, 0.964] }
+];
+
+const aggOf = m => m.norm.reduce((a, b) => a + b, 0) / m.norm.length;
+const scoreOf = m => Math.round(aggOf(m) * 1000) / 10;
+const TOTAL = Math.round(QM.reduce((a, m) => a + scoreOf(m), 0) / QM.length * 10) / 10;
+
+let term = null, sel = 2, loading = false, shown = false;
+
+function render() {
+  content.innerHTML = `
+  <div class="panel">
+    <div class="toolbar">
+      ${NA.termField(term)}
+      <div class="field" style="flex:0 0 auto">
+        <label>所用模型</label>
+        <span style="font-size:12px;color:#606266">通信质量模型 v0.1 · 8 项指标 · 已配置 4 项</span>
+      </div>
+      <span style="margin-left:auto"></span>
+      <button class="btn btn-primary" id="btnRun" ${term ? '' : 'disabled style="opacity:.5;cursor:not-allowed"'}>开始测评</button>
+    </div>
+    <div class="hint mt8">评分按台区维度聚合节点指标：节点原始指标经归一化后聚合为台区值，再形成八项子项得分与总分。</div>
+  </div>
+
+  <div class="panel" style="margin-top:12px">
+    <div class="panel-head">测评结果<span class="sub">台区通信质量总分、八项子项得分与聚合过程</span>
+      <span class="spacer"></span>${shown ? NA.demoTag() : ''}</div>
+    <div id="resultBox">${resultHtml()}</div>
+  </div>`;
+
+  NA.bindPick(content, t => { term = t; shown = false; render(); });
+  const btn = content.querySelector('#btnRun');
+  if (btn) btn.onclick = () => {
+    if (!term) { P.toast('请先选择台区终端', 'warn'); return; }
+    loading = true; shown = false; render();
+    setTimeout(() => { loading = false; shown = true; render(); P.toast('测评完成'); }, 800);
+  };
+  content.querySelectorAll('[data-q]').forEach(el => el.onclick = () => { sel = +el.dataset.q; render(); });
+  content.querySelectorAll('[data-node]').forEach(el => el.onclick = () => openNode(+el.dataset.node));
+}
+
+function resultHtml() {
+  if (!term) return NA.stateBlock({ title: '请选择台区终端后发起测评', desc: '选择台区后点击「开始测评」，将按通信质量模型对台区及所属节点评分。' });
+  if (loading) return NA.loadingBlock('正在按通信质量模型聚合节点指标，请稍候');
+  if (!shown) return NA.stateBlock({ title: '已选择台区，尚未发起测评', desc: '点击「开始测评」按当前模型计算评分。' });
+
+  const m = QM[sel];
+  const agg = aggOf(m);
+  const score = scoreOf(m);
+
+  return `
+    ${NA.trace([
+      { k: '台区终端', v: term.name.length > 26 ? term.name.slice(0, 26) + '…' : term.name },
+      { k: '所用模型', v: '通信质量模型 v0.1' },
+      { k: '节点范围', v: term.total + ' 个（PCO ' + term.pco + ' / STA ' + term.sta + '）' },
+      { k: '评分时间', v: '2026-10-28 21:20:00' }
+    ])}
+
+    <div class="na-score">
+      <div class="sc">
+        <span class="num">${TOTAL.toFixed(1)}</span>
+        <span class="unit">分</span>
+        <span class="tag tag-blue">台区通信质量总分</span>
+      </div>
+      <div class="meta">
+        <div><i>子项数量</i>8 项（Q1—Q8）</div>
+        <div><i>聚合方式</i>按台区聚合节点指标</div>
+        <div><i>在线节点</i>${term.online} / ${term.total}</div>
+        <div><i>所属单位</i>${term.org}</div>
+      </div>
+    </div>
+
+    <div class="sect-title">八项子项得分<span class="sub" style="font-weight:400;font-size:12px;color:#909399">点击任一子项查看其聚合过程与节点明细</span></div>
+    <div class="na-grid8">
+      ${QM.map((x, i) => `<div class="na-cell${i === sel ? ' on' : ''}" data-q="${i}">
+        <div class="k">${x.id}</div>
+        <div class="n" title="${x.name}">${x.name}</div>
+        <div class="v">${scoreOf(x).toFixed(1)}<small>分</small></div>
+      </div>`).join('')}
+    </div>
+
+    <div class="sect-title">${m.id} ${m.name} · 结果来源</div>
+    <div class="na-chain">
+      <div class="step"><div class="k">节点原始指标</div><div class="v">${NODES.length} 个节点${m.unit ? ' · 单位 ' + m.unit : ''}</div></div>
+      <div class="arrow">&#8250;</div>
+      <div class="step"><div class="k">归一化处理</div><div class="v">映射至 0—1 区间</div></div>
+      <div class="arrow">&#8250;</div>
+      <div class="step"><div class="k">台区聚合</div><div class="v">${agg.toFixed(3)}</div></div>
+      <div class="arrow">&#8250;</div>
+      <div class="step"><div class="k">子项得分</div><div class="v">${score.toFixed(1)} 分</div></div>
+    </div>
+
+    <div class="table-wrap mt12">
+      <table class="tb tb-fixed">
+        <thead><tr>
+          <th style="width:176px">节点标识</th><th style="width:74px">节点类型</th>
+          <th style="width:180px">原始值${m.unit ? '（' + m.unit + '）' : ''}</th>
+          <th style="width:112px">归一化值</th>
+          <th style="width:96px">权重</th>
+          <th style="width:120px">台区聚合值</th>
+          <th style="width:104px">子项得分</th>
+        </tr></thead>
+        <tbody>
+          ${NODES.map((n, i) => `<tr>
+            <td class="mono"><button class="btn-text" style="padding:0" data-node="${i}">${n[0]}</button></td>
+            <td><span class="tag tag-gray">${n[1]}</span></td>
+            <td style="font-variant-numeric:tabular-nums;color:#1f2329">${m.raw[i]}</td>
+            <td style="font-variant-numeric:tabular-nums">${m.norm[i].toFixed(3)}</td>
+            <td><span class="tag tag-gray">待配置</span></td>
+            ${i === 0 ? `<td rowspan="${NODES.length}" style="vertical-align:middle;font-variant-numeric:tabular-nums;color:#1f2329;border-left:1px solid #ebeef5">${agg.toFixed(3)}</td>
+            <td rowspan="${NODES.length}" style="vertical-align:middle;font-variant-numeric:tabular-nums;color:#1f2329">${score.toFixed(1)} 分</td>` : ''}
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+    <div class="hint mt8">聚合值与子项得分按台区整体呈现，故在明细中合并显示；点击节点标识可查看该节点用于评分的全部指标值。</div>
+
+    <div class="sect-title">评分体系说明<span class="sub" style="font-weight:400;font-size:12px;color:#909399">只读</span></div>
+    <div class="kv">
+      <div class="item"><span class="k">归一化方式</span><span class="v"><span class="tag tag-gray">待配置</span></span></div>
+      <div class="item"><span class="k">聚合方法</span><span class="v"><span class="tag tag-gray">待配置</span></span></div>
+      <div class="item"><span class="k">权重</span><span class="v"><span class="tag tag-gray">待配置</span> 8 项均未配置</span></div>
+      <div class="item"><span class="k">计算范围</span><span class="v">台区及所属节点</span></div>
+    </div>
+    `;
+}
+
+function openNode(i) {
+  const n = NODES[i];
+  const wrap = P.openDrawer({
+    title: n[0] + ' · 节点指标值', width: 680,
+    body: `
+      <div class="sect-title" style="margin-top:0">节点信息</div>
+      <div class="kv">
+        <div class="item"><span class="k">节点标识</span><span class="v mono">${n[0]}</span></div>
+        <div class="item"><span class="k">节点类型</span><span class="v">${n[1]}</span></div>
+        <div class="item"><span class="k">所属台区</span><span class="v">${term.code}</span></div>
+        <div class="item"><span class="k">数据时间</span><span class="v">2026-10-28 21:15:00</span></div>
+      </div>
+      <div class="sect-title">用于评分的指标值</div>
+      <div class="table-wrap"><table class="tb">
+        <thead><tr><th style="width:56px">编号</th><th>指标名称</th><th style="width:110px">原始值</th><th style="width:100px">归一化值</th></tr></thead>
+        <tbody>${QM.map(x => `<tr>
+          <td class="mono" style="color:#909399">${x.id}</td><td>${x.name}</td>
+          <td style="font-variant-numeric:tabular-nums">${x.raw[i]}${x.unit ? ' ' + x.unit : ''}</td>
+          <td style="font-variant-numeric:tabular-nums">${x.norm[i].toFixed(3)}</td></tr>`).join('')}</tbody>
+      </table></div>
+      <div class="hint mt12">节点指标值用于台区聚合，单节点的取值不直接形成子项得分。</div>`
+  });
+  wrap.querySelector('.x').onclick = () => wrap.remove();
+}
+
+render();
+</script>
+</body>
+</html>

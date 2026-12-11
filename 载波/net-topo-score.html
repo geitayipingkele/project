@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>拓扑组网评分 - SPLC载波通信网络管理系统</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app"></div>
+<script src="app.js"></script>
+<script src="net-analysis.js"></script>
+<script>
+const content = P.renderShell({
+  top: 'net', sub: '拓扑组网评分',
+  tabs: [{ label: '首页' }, { label: '拓扑组网评分', on: true }]
+});
+
+const MET = [
+  { id: 'T1', name: '节点平均路由跳数', unit: '跳' },
+  { id: 'T2', name: '最大路由跳数', unit: '跳' },
+  { id: 'T3', name: '代理变更频率', unit: '次/日' },
+  { id: 'T4', name: '拓扑层级', unit: '级' },
+  { id: 'T5', name: '组网耗时', unit: 's' },
+  { id: 'T6', name: '平均通信时延', unit: 'ms' }
+];
+
+const DIMS = [
+  { name: '拓扑结构合理性', ids: ['T1', 'T2', 'T4'] },
+  { name: '组网动态性能', ids: ['T3', 'T5', 'T6'] }
+];
+
+const LEVEL_COLOR = { '优': '#52c41a', '良': '#2159fc', '中': '#fa8c16', '差': '#f5222d' };
+
+const TOPO = {
+  'T-01': { v: [1.8, 3, 2.4, 3, 42.6, 186], total: 78.6, level: '中', dims: [82.4, 74.8] },
+  'T-02': { v: [2.1, 4, 3.1, 3, 51.3, 214], total: 71.2, level: '中', dims: [74.5, 67.9] },
+  'T-03': { v: [1.5, 3, 1.2, 2, 31.8, 142], total: 88.4, level: '良', dims: [90.2, 86.6] },
+  'T-04': { v: [2.6, 5, 4.2, 4, 68.4, 268], total: 64.3, level: '差', dims: [66.8, 61.8] },
+  'T-05': { v: [1.7, 3, 1.8, 3, 38.2, 164], total: 83.1, level: '良', dims: [85.0, 81.2] }
+};
+
+const NODES = {
+  'T-01': [
+    { id: '00:11:11:00:00:60', role: 'CCO', level: 0, parent: null, st: '正常', delay: 120, chg: 0 },
+    { id: '000000000083', role: 'PCO', level: 1, parent: '00:11:11:00:00:60', st: '正常', delay: 158, chg: 5 },
+    { id: '000000000091', role: 'PCO', level: 1, parent: '00:11:11:00:00:60', st: '正常', delay: 164, chg: 2 },
+    { id: '20:25:12:30:00:05', role: 'STA', level: 2, parent: '000000000083', st: '异常', delay: 236, chg: 3 },
+    { id: '20:25:10:10:00:16', role: 'STA', level: 2, parent: '000000000083', st: '正常', delay: 198, chg: 1 },
+    { id: '012500139970', role: 'STA', level: 2, parent: '000000000091', st: '异常', delay: 242, chg: 2 }
+  ],
+  'T-02': [
+    { id: '00:11:22:00:00:41', role: 'CCO', level: 0, parent: null, st: '正常', delay: 132, chg: 0 },
+    { id: '000000000095', role: 'PCO', level: 1, parent: '00:11:22:00:00:41', st: '正常', delay: 176, chg: 3 },
+    { id: '000000000096', role: 'PCO', level: 1, parent: '00:11:22:00:00:41', st: '异常', delay: 218, chg: 6 },
+    { id: '20:25:22:10:00:03', role: 'STA', level: 2, parent: '000000000095', st: '正常', delay: 206, chg: 1 },
+    { id: '20:25:22:10:00:04', role: 'STA', level: 2, parent: '000000000096', st: '异常', delay: 268, chg: 4 },
+    { id: '012500140215', role: 'STA', level: 2, parent: '000000000096', st: '正常', delay: 231, chg: 2 }
+  ],
+  'T-03': [
+    { id: '00:11:33:00:00:17', role: 'CCO', level: 0, parent: null, st: '正常', delay: 108, chg: 0 },
+    { id: '000000000071', role: 'PCO', level: 1, parent: '00:11:33:00:00:17', st: '正常', delay: 138, chg: 1 },
+    { id: '20:25:33:10:00:08', role: 'STA', level: 2, parent: '000000000071', st: '正常', delay: 152, chg: 0 },
+    { id: '012500141883', role: 'STA', level: 2, parent: '000000000071', st: '正常', delay: 146, chg: 1 },
+    { id: '20:25:33:10:00:09', role: 'STA', level: 2, parent: '000000000071', st: '正常', delay: 159, chg: 0 }
+  ],
+  'T-04': [
+    { id: '00:11:44:00:00:88', role: 'CCO', level: 0, parent: null, st: '正常', delay: 164, chg: 0 },
+    { id: '000000000091', role: 'PCO', level: 1, parent: '00:11:44:00:00:88', st: '异常', delay: 246, chg: 7 },
+    { id: '000000000092', role: 'PCO', level: 1, parent: '00:11:44:00:00:88', st: '正常', delay: 208, chg: 2 },
+    { id: '20:25:10:10:00:16', role: 'STA', level: 2, parent: '000000000091', st: '异常', delay: 312, chg: 4 },
+    { id: '20:25:44:10:00:07', role: 'STA', level: 2, parent: '000000000091', st: '异常', delay: 288, chg: 3 },
+    { id: '012500143006', role: 'STA', level: 2, parent: '000000000092', st: '正常', delay: 224, chg: 1 }
+  ],
+  'T-05': [
+    { id: '00:11:55:00:00:23', role: 'CCO', level: 0, parent: null, st: '正常', delay: 118, chg: 0 },
+    { id: '000000000061', role: 'PCO', level: 1, parent: '00:11:55:00:00:23', st: '正常', delay: 152, chg: 2 },
+    { id: '20:25:55:10:00:02', role: 'STA', level: 2, parent: '000000000061', st: '正常', delay: 178, chg: 1 },
+    { id: '012500144512', role: 'STA', level: 2, parent: '000000000061', st: '正常', delay: 169, chg: 0 }
+  ]
+};
+
+let term = null, loading = false, shown = false, openDim = -1;
+
+function render() {
+  content.innerHTML = `
+  <div class="panel">
+    <div class="toolbar">
+      ${NA.termField(term)}
+      <div class="field" style="flex:0 0 auto">
+        <label>所用模型</label>
+        <span style="font-size:12px;color:#606266">拓扑组网模型 v0.1 · 6 项指标 · 已配置 3 项</span>
+      </div>
+      <span style="margin-left:auto"></span>
+      <button class="btn btn-primary" id="btnRun" ${term ? '' : 'disabled style="opacity:.5;cursor:not-allowed"'}>开始测评</button>
+    </div>
+    <div class="hint mt8">按台区实际组网数据计算六项指标值，得出各维度得分与综合得分，并按阈值划分评估等级。</div>
+  </div>
+
+  <div class="panel" style="margin-top:12px">
+    <div class="panel-head">测评结果<span class="sub">拓扑关系、六项指标值、维度得分与综合评估</span>
+      <span class="spacer"></span>${shown ? NA.demoTag() : ''}</div>
+    <div id="resultBox">${resultHtml()}</div>
+  </div>`;
+
+  NA.bindPick(content, t => { term = t; shown = false; openDim = -1; render(); });
+  const btn = content.querySelector('#btnRun');
+  if (btn) btn.onclick = () => {
+    if (!term) { P.toast('请先选择台区终端', 'warn'); return; }
+    loading = true; shown = false; render();
+    setTimeout(() => { loading = false; shown = true; render(); P.toast('测评完成'); }, 800);
+  };
+  content.querySelectorAll('[data-dim]').forEach(b => b.onclick = () => {
+    const i = +b.dataset.dim; openDim = openDim === i ? -1 : i; render();
+  });
+  if (shown) {
+    const box = content.querySelector('#topoBox');
+    if (box) NA.topo(box, { nodes: NODES[term.id], height: 260, onNode: openNode });
+  }
+}
+
+function resultHtml() {
+  if (!term) return NA.stateBlock({ title: '请选择台区终端后发起测评', desc: '选择台区后点击「开始测评」，将按拓扑组网模型计算各指标值与综合得分。' });
+  if (loading) return NA.loadingBlock('正在按拓扑组网模型计算，请稍候');
+  if (!shown) return NA.stateBlock({ title: '已选择台区，尚未发起测评', desc: '点击「开始测评」按当前模型计算评分。' });
+
+  const r = TOPO[term.id];
+  const nodes = NODES[term.id];
+  const bad = nodes.filter(n => n.st === '异常').length;
+
+  return `
+    ${NA.trace([
+      { k: '台区终端', v: term.name.length > 24 ? term.name.slice(0, 24) + '…' : term.name },
+      { k: '所用模型', v: '拓扑组网模型 v0.1' },
+      { k: '拓扑节点', v: nodes.length + ' 个（异常 ' + bad + '）' },
+      { k: '评分时间', v: '2026-10-28 21:20:00' }
+    ])}
+    <div class="row" style="gap:12px;align-items:flex-start">
+      <div style="flex:1 1 58%;min-width:0">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:6px">
+          <span style="font-size:13px;font-weight:600;color:#1f2329">拓扑关系图</span>
+          <span class="hint">点击节点查看角色与相关指标</span>
+          <span style="margin-left:auto;display:flex;gap:12px;font-size:11px;color:#909399">
+            <span><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#e8f0ff;border:1px solid #2159fc;margin-right:4px"></i>CCO</span>
+            <span><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#f2f6ff;border:1px solid #8fb0fd;margin-right:4px"></i>PCO</span>
+            <span><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#fafbfe;border:1px solid #dcdfe6;margin-right:4px"></i>STA</span>
+            <span><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#fff1f0;border:1px solid #f56c6c;margin-right:4px"></i>异常</span>
+          </span>
+        </div>
+        <div id="topoBox"></div>
+      </div>
+      <div style="flex:1 1 42%;min-width:0">
+        <div class="na-score" style="gap:12px;margin-bottom:10px">
+          <div class="sc"><span class="num">${r.total.toFixed(1)}</span><span class="unit">分</span></div>
+          ${NA.levelTag(r.level)}
+          <span class="hint" style="margin-left:auto">综合得分与评估等级</span>
+        </div>
+        <div class="table-wrap">
+          <table class="tb tb-fixed">
+            <thead><tr><th style="width:52px">编号</th><th>指标</th><th style="width:86px">当前值</th></tr></thead>
+            <tbody>${MET.map((m, i) => `<tr>
+              <td class="mono" style="color:#909399">${m.id}</td>
+              <td>${m.name}</td>
+              <td style="font-variant-numeric:tabular-nums;color:#1f2329">${r.v[i]}<span style="color:#909399;font-size:11px;margin-left:3px">${m.unit}</span></td>
+            </tr>`).join('')}</tbody>
+          </table>
+        </div>
+        <div class="sect-title">维度得分<span class="sub" style="font-weight:400;font-size:12px;color:#909399">点击展开相关指标</span></div>
+        ${DIMS.map((d, i) => `<div style="border:1px solid #ebeef5;border-radius:6px;margin-bottom:8px;overflow:hidden">
+          <div data-dim="${i}" style="display:flex;align-items:center;gap:10px;padding:9px 12px;cursor:pointer;background:${openDim === i ? '#f7f9ff' : '#fff'}">
+            <span style="font-size:12px;color:#303133;flex:0 0 120px">${d.name}</span>
+            <span class="tk" style="flex:1;height:6px;background:#f0f2f5;border-radius:3px;overflow:hidden">
+              <span style="display:block;height:100%;width:${r.dims[i]}%;background:${r.dims[i] >= 90 ? '#52c41a' : r.dims[i] >= 80 ? '#2159fc' : r.dims[i] >= 70 ? '#fa8c16' : '#f5222d'}"></span>
+            </span>
+            <span style="font-size:12px;color:#1f2329;font-variant-numeric:tabular-nums;flex:0 0 42px;text-align:right">${r.dims[i].toFixed(1)}</span>
+            <span style="color:#c0c4cc;font-size:10px">${openDim === i ? '▲' : '▼'}</span>
+          </div>
+          ${openDim === i ? `<div style="padding:2px 12px 10px;border-top:1px solid #f0f2f5">
+            ${d.ids.map(id => {
+              const mi = MET.filter(m => m.id === id)[0];
+              const idx = MET.indexOf(mi);
+              return `<div style="display:flex;gap:10px;font-size:12px;color:#606266;line-height:2">
+                <span class="mono" style="color:#909399;width:26px">${id}</span>
+                <span style="flex:1">${mi.name}</span>
+                <span style="font-variant-numeric:tabular-nums;color:#303133">${r.v[idx]} ${mi.unit}</span>
+              </div>`;
+            }).join('')}
+          </div>` : ''}
+        </div>`).join('')}
+      </div>
+    </div>`;
+}
+
+function openNode(id) {
+  const n = NODES[term.id].filter(x => x.id === id)[0];
+  if (!n) return;
+  const kids = NODES[term.id].filter(x => x.parent === id);
+  const wrap = P.openDrawer({
+    title: n.id + ' · 节点信息', width: 680,
+    body: `
+      <div class="sect-title" style="margin-top:0">节点信息</div>
+      <div class="kv">
+        <div class="item"><span class="k">节点标识</span><span class="v mono">${n.id}</span></div>
+        <div class="item"><span class="k">节点角色</span><span class="v">${n.role}</span></div>
+        <div class="item"><span class="k">拓扑层级</span><span class="v">${n.level + 1} 级</span></div>
+        <div class="item"><span class="k">运行状态</span><span class="v">${n.st === '异常' ? '<span class="tag tag-red">异常</span>' : '<span class="tag tag-eliminate">正常</span>'}</span></div>
+        <div class="item"><span class="k">上级代理节点</span><span class="v mono">${n.parent || '—（主节点）'}</span></div>
+        <div class="item"><span class="k">下级节点数</span><span class="v">${kids.length} 个</span></div>
+      </div>
+      <div class="sect-title">与指标有关的数据</div>
+      <div class="table-wrap"><table class="tb">
+        <thead><tr><th style="width:56px">编号</th><th>指标</th><th style="width:140px">取值</th></tr></thead>
+        <tbody>
+          <tr><td class="mono" style="color:#909399">T3</td><td>代理变更频率</td><td>${n.chg} 次/日</td></tr>
+          <tr><td class="mono" style="color:#909399">T6</td><td>平均通信时延</td><td>${n.delay} ms</td></tr>
+        </tbody>
+      </table></div>
+      ${kids.length ? `<div class="sect-title">下级节点</div>
+        <div class="hint" style="line-height:2">${kids.map(k => k.id + '（' + k.role + ' · ' + (k.st === '异常' ? '异常' : '正常') + '）').join('　')}</div>` : ''}`
+  });
+}
+
+render();
+</script>
+</body>
+</html>

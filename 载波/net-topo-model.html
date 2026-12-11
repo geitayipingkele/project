@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>拓扑组网模型 - SPLC载波通信网络管理系统</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app"></div>
+<script src="app.js"></script>
+<script src="net-analysis.js"></script>
+<script>
+const content = P.renderShell({
+  top: 'net', sub: '拓扑组网模型',
+  tabs: [{ label: '首页' }, { label: '拓扑组网模型', on: true }]
+});
+
+/* 六项指标：T1—T6 */
+const METRICS = [
+  { id: 'T1', name: '节点平均路由跳数', obj: '台区拓扑', src: '拓扑关系数据',
+    cal: '按台区统计各节点到 CCO 的路由跳数均值', goal: '拓扑结构合理性', st: '已配置' },
+  { id: 'T2', name: '最大路由跳数', obj: '台区拓扑', src: '拓扑关系数据',
+    cal: '按台区统计各节点到 CCO 的最大路由跳数', goal: '拓扑结构合理性', st: '待配置' },
+  { id: 'T3', name: '代理变更频率', obj: '节点', src: '节点变更记录',
+    cal: '按日统计节点上级代理变更次数', goal: '组网动态性能', st: '待配置' },
+  { id: 'T4', name: '拓扑层级', obj: '台区拓扑', src: '拓扑关系数据',
+    cal: '按台区统计拓扑最大层级', goal: '拓扑结构合理性', st: '已配置' },
+  { id: 'T5', name: '组网耗时', obj: '台区拓扑', src: '待确认',
+    cal: '待确认', goal: '组网动态性能', st: '待确认' },
+  { id: 'T6', name: '平均通信时延', obj: '节点', src: '通信时延采集记录',
+    cal: '按节点统计通信时延均值', goal: '组网动态性能', st: '已配置' }
+];
+
+function render() {
+  const done = METRICS.filter(m => m.st === '已配置').length;
+  const todo = METRICS.length - done;
+
+  content.innerHTML = `
+  <div class="panel">
+    <div class="panel-head" style="margin-bottom:0;flex-wrap:wrap">
+      拓扑组网模型
+      <span class="sub">评价对象：台区拓扑及所属节点 · 评价目标：拓扑结构合理性、组网动态性能</span>
+      <span class="spacer"></span>
+      <span class="hint" style="margin-right:4px">${METRICS.length} 项指标 · 已配置 ${done} · 待补充 ${todo}</span>
+      <button class="btn" id="btnSummary">查看模型汇总</button>
+      <button class="btn btn-primary" id="btnSave">保存模型</button>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-top:12px">
+    <div class="panel-head">评价指标<span class="sub">选取路由跳数、代理变更频率、拓扑层级、组网耗时、平均通信时延六项</span>
+      <span class="spacer"></span>${NA.demoTag()}</div>
+    <div class="table-wrap">
+      <table class="tb tb-fixed">
+        <thead><tr>
+          <th style="width:58px">编号</th>
+          <th style="width:142px">指标名称</th>
+          <th style="width:118px">关联对象</th>
+          <th style="width:190px">数据来源</th>
+          <th>统计口径</th>
+          <th style="width:140px">评价目标</th>
+          <th style="width:86px">配置状态</th>
+          <th style="width:64px">操作</th>
+        </tr></thead>
+        <tbody>
+          ${METRICS.map((m, i) => `<tr>
+            <td class="mono" style="color:#909399">${m.id}</td>
+            <td>${m.name}</td>
+            <td>${m.obj}</td>
+            <td><div class="ellip" title="${P.esc(m.src)}" style="color:#303133">${P.esc(m.src)}</div></td>
+            <td><div class="ellip" title="${P.esc(m.cal)}" style="color:#606266">${P.esc(m.cal)}</div></td>
+            <td><span class="tag tag-gray">${m.goal}</span></td>
+            <td>${NA.statusTag(m.st)}</td>
+            <td><button class="btn-text" data-cfg="${i}">配置</button></td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-top:12px">
+    <div class="panel-head">指标口径说明</div>
+    <div class="grid2" style="gap:8px 32px">
+      <div class="hint" style="line-height:2">
+        1. 拓扑关系、节点变更与组网运行数据分别标明关联方向。<br>
+        2. 路由跳数与拓扑层级取自同一份拓扑关系数据。<br>
+        3. 组网耗时的统计起止与单位在配置时确认。
+      </div>
+      <div class="hint" style="line-height:2">
+        4. 评价目标分为拓扑结构合理性与组网动态性能两类。<br>
+        5. 本页不运行测评，不展示综合得分与等级。<br>
+        6. 评分见「拓扑组网评分」。
+      </div>
+    </div>
+  </div>`;
+
+  content.querySelectorAll('[data-cfg]').forEach(b => b.onclick = () => openConfig(+b.dataset.cfg));
+  content.querySelector('#btnSummary').onclick = openSummary;
+  content.querySelector('#btnSave').onclick = saveModel;
+}
+
+function openConfig(i) {
+  const m = METRICS[i];
+  const objs = ['台区拓扑', '台区拓扑及所属节点', '节点'];
+  const goals = ['拓扑结构合理性', '组网动态性能'];
+  const wrap = P.openDrawer({
+    title: m.id + ' ' + m.name + ' · 指标配置', width: 760,
+    body: `
+      <div class="sect-title" style="margin-top:0">指标信息</div>
+      <div class="param-grid">
+        <div class="param"><label>指标编号</label><input class="input" value="${m.id}" disabled></div>
+        <div class="param"><label>指标名称</label><input class="input" value="${m.name}" disabled></div>
+        <div class="param"><label>关联对象</label>
+          <select class="select" id="fObj">${objs.map(o => `<option ${o === m.obj ? 'selected' : ''}>${o}</option>`).join('')}</select>
+        </div>
+        <div class="param"><label>评价目标</label>
+          <select class="select" id="fGoal">${goals.map(o => `<option ${o === m.goal ? 'selected' : ''}>${o}</option>`).join('')}</select>
+        </div>
+      </div>
+
+      <div class="sect-title">数据来源与统计口径</div>
+      <div class="param-grid">
+        <div class="param" style="grid-column:1/-1"><label>数据来源</label>
+          <input class="input" id="fSrc" value="${P.esc(m.src)}" placeholder="如：拓扑关系数据">
+        </div>
+        <div class="param" style="grid-column:1/-1"><label>统计口径</label>
+          <textarea class="input" id="fCal" rows="3" placeholder="统计范围、统计周期与计算方式">${P.esc(m.cal)}</textarea>
+        </div>
+      </div>
+
+      <div class="mt16" style="display:flex;justify-content:flex-end;gap:10px">
+        <button class="btn" data-cancel>取消</button>
+        <button class="btn btn-primary" data-save>保存指标配置</button>
+      </div>`
+  });
+
+  wrap.querySelector('[data-cancel]').onclick = () => wrap.remove();
+  wrap.querySelector('[data-save]').onclick = () => {
+    const src = wrap.querySelector('#fSrc').value.trim();
+    const cal = wrap.querySelector('#fCal').value.trim();
+    if (!src || !cal) { P.toast('数据来源与统计口径不能为空', 'warn'); return; }
+    m.obj = wrap.querySelector('#fObj').value;
+    m.goal = wrap.querySelector('#fGoal').value;
+    m.src = src;
+    m.cal = cal;
+    m.st = (src === '待确认' || cal === '待确认') ? '待确认' : '已配置';
+    wrap.remove();
+    render();
+    P.toast(m.id + ' ' + m.name + ' 已保存，状态更新为「' + m.st + '」');
+  };
+}
+
+function openSummary() {
+  const missing = METRICS.filter(m => m.st !== '已配置');
+  const wrap = P.openDrawer({
+    title: '拓扑组网模型 · 模型汇总', width: 760,
+    body: `
+      <div class="kv" style="margin-bottom:4px">
+        <div class="item"><span class="k">模型名称</span><span class="v">拓扑组网模型</span></div>
+        <div class="item"><span class="k">评价对象</span><span class="v">台区拓扑及所属节点</span></div>
+        <div class="item"><span class="k">指标数量</span><span class="v">6 项（T1—T6）</span></div>
+        <div class="item"><span class="k">模型状态</span><span class="v">待补充 ${missing.length} 项</span></div>
+      </div>
+      <div class="sect-title">指标配置情况</div>
+      <div class="table-wrap"><table class="tb">
+        <thead><tr><th style="width:52px">编号</th><th>指标名称</th><th style="width:130px">评价目标</th><th style="width:86px">数据来源</th><th style="width:86px">状态</th></tr></thead>
+        <tbody>${METRICS.map(m => `<tr>
+          <td class="mono" style="color:#909399">${m.id}</td><td>${m.name}</td><td>${m.goal}</td>
+          <td>${m.src === '待确认' ? '<span style="color:#cf1322">待确认</span>' : '已填写'}</td>
+          <td>${NA.statusTag(m.st)}</td></tr>`).join('')}</tbody>
+      </table></div>
+      <div class="sect-title">待补项</div>
+      ${missing.length ? `<ul class="hint" style="padding-left:18px;line-height:2.1">${missing.map(m =>
+        `<li>${m.id} ${m.name}：${m.src === '待确认' ? '数据来源与统计口径待确认' : '统计口径待补充'}</li>`).join('')}</ul>`
+      : '<div class="hint">六项指标均已配置完成，可保存模型。</div>'}`
+  });
+}
+
+function saveModel() {
+  const missing = METRICS.filter(m => m.st !== '已配置');
+  if (!missing.length) { P.toast('模型已保存，六项指标配置完整'); return; }
+  P.openDialog({
+    title: '保存模型', width: 520,
+    body: `<div style="line-height:1.9;color:#606266">以下 ${missing.length} 项指标尚未配置完整：</div>
+      <ul class="hint" style="padding-left:18px;line-height:2;margin-top:8px">${missing.map(m => `<li>${m.id} ${m.name}（${m.st}）</li>`).join('')}</ul>`,
+    footer: '<button class="btn" data-close>继续配置</button><button class="btn btn-primary" data-ok>保存</button>',
+    onOk: () => { P.toast('模型已保存，待补充 ' + missing.length + ' 项'); }
+  });
+}
+
+render();
+</script>
+</body>
+</html>

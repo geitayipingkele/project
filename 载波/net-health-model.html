@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>台区健康度模型 - SPLC载波通信网络管理系统</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app"></div>
+<script src="app.js"></script>
+<script src="net-analysis.js"></script>
+<script>
+const content = P.renderShell({
+  top: 'net', sub: '台区健康度模型',
+  tabs: [{ label: '首页' }, { label: '台区健康度模型', on: true }]
+});
+
+/* 五类指标：H1—H5；权重与阈值档位为演示值，正式口径以模型配置为准 */
+const METRICS = [
+  { id: 'H1', name: '通信成功率', obj: '台区终端及所属节点', src: '终端与节点抄表通信记录',
+    cal: '按日统计成功通信次数与应通信次数，取比值',
+    norm: '正向线性归一化', thr: '优／良／中／差 四档', w: '0.30', st: '部分配置' },
+  { id: 'H2', name: '终端节点运行状态', obj: '台区及所属节点', src: '节点设备状态、离线次数、复位次数',
+    cal: '按日统计在线节点占比与异常复位次数',
+    norm: '待配置', thr: '待配置', w: '待配置', st: '待配置' },
+  { id: 'H3', name: '通信信道干扰特性', obj: '节点', src: '待确认',
+    cal: '待确认',
+    norm: '待确认', thr: '待配置', w: '待配置', st: '待确认' },
+  { id: 'H4', name: '相位分布', obj: '台区及所属节点', src: '设备档案相序类型、三相节点数量分布',
+    cal: '按台区统计三相节点数量与不均衡度',
+    norm: '待配置', thr: '待配置', w: '待配置', st: '待配置' },
+  { id: 'H5', name: '告警分布', obj: '台区及所属节点', src: '告警记录按类型与等级统计',
+    cal: '按日统计各类告警条数与占比',
+    norm: '分级归一化', thr: '优／良／中／差 四档', w: '0.20', st: '部分配置' }
+];
+
+function render() {
+  const partial = METRICS.filter(m => m.st === '部分配置').length;
+  const ready = METRICS.filter(m => m.st === '已配置').length;
+  const todo = METRICS.length - partial - ready;
+
+  content.innerHTML = `
+  <div class="panel">
+    <div class="panel-head" style="margin-bottom:0;flex-wrap:wrap">
+      台区健康度模型
+      <span class="sub">评价对象：台区终端 · 版本 v0.1</span>
+      <span class="spacer"></span>
+      <span class="hint" style="margin-right:4px">${METRICS.length} 项指标 · 已配置 ${ready} · 部分配置 ${partial} · 待补充 ${todo}</span>
+      <button class="btn" id="btnSummary">查看模型汇总</button>
+      <button class="btn btn-primary" id="btnSave">保存模型</button>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-top:12px">
+    <div class="panel-head">评价指标<span class="sub">选取通信成功率、终端节点运行状态、通信信道干扰特性、相位分布、告警分布五项</span>
+      <span class="spacer"></span>${NA.demoTag()}</div>
+    <div class="table-wrap">
+      <table class="tb tb-fixed">
+        <thead><tr>
+          <th style="width:58px">编号</th>
+          <th style="width:128px">指标名称</th>
+          <th style="width:126px">关联对象</th>
+          <th>数据来源及统计口径</th>
+          <th style="width:112px">归一化规则</th>
+          <th style="width:150px">阈值划分</th>
+          <th style="width:96px">权重</th>
+          <th style="width:86px">配置状态</th>
+          <th style="width:64px">操作</th>
+        </tr></thead>
+        <tbody>
+          ${METRICS.map((m, i) => `<tr>
+            <td class="mono" style="color:#909399">${m.id}</td>
+            <td>${m.name}</td>
+            <td>${m.obj}</td>
+            <td>
+              <div class="ellip" title="${P.esc(m.src)}" style="color:#303133">${P.esc(m.src)}</div>
+              <div class="ellip" title="${P.esc(m.cal)}" style="color:#909399;font-size:11px;margin-top:2px">${P.esc(m.cal)}</div>
+            </td>
+            <td>${m.norm === '待配置' || m.norm === '待确认' ? `<span class="muted">${m.norm}</span>` : m.norm}</td>
+            <td>${m.thr === '待配置' ? '<span class="muted">待配置</span>' : `<span style="font-size:11px">${m.thr}</span>`}</td>
+            <td>${m.w === '待配置' ? '<span class="muted">待配置</span>' : m.w}</td>
+            <td>${NA.statusTag(m.st)}</td>
+            <td><button class="btn-text" data-cfg="${i}">配置</button></td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+      </div>
+
+  <div class="panel" style="margin-top:12px">
+    <div class="panel-head">加权综合评分方法<span class="sub">各指标归一化后按权重综合，参数未配置时不产生综合得分</span></div>
+    <div class="na-chain">
+      <div class="step"><div class="k">指标原始取值</div><div class="v">H1—H5 按统计口径取值</div></div>
+      <div class="arrow">&#8250;</div>
+      <div class="step"><div class="k">归一化处理</div><div class="v">按各指标归一化规则映射</div></div>
+      <div class="arrow">&#8250;</div>
+      <div class="step"><div class="k">加权求和</div><div class="v">权重 ${METRICS.filter(m => m.w === '待配置').length} 项待配置</div></div>
+      <div class="arrow">&#8250;</div>
+      <div class="step"><div class="k">综合得分</div><div class="v" style="color:#909399">待配置</div></div>
+    </div>
+    <div class="hint mt12">本页只构建模型与指标口径，不提供测评入口，也不展示任何台区评分结果；评分见「台区健康度评分」。</div>
+  </div>`;
+
+  content.querySelectorAll('[data-cfg]').forEach(b => b.onclick = () => openConfig(+b.dataset.cfg));
+  content.querySelector('#btnSummary').onclick = openSummary;
+  content.querySelector('#btnSave').onclick = saveModel;
+}
+
+function openConfig(i) {
+  const m = METRICS[i];
+  const opts = ['台区终端', '台区终端及所属节点', '台区及所属节点', '节点'];
+  const norms = ['正向线性归一化', '反向线性归一化', '分段映射', '待配置', '待确认'];
+  const wrap = P.openDrawer({
+    title: m.id + ' ' + m.name + ' · 指标配置', width: 760,
+    body: `
+      <div class="sect-title" style="margin-top:0">指标信息</div>
+      <div class="param-grid">
+        <div class="param"><label>指标编号</label><input class="input" value="${m.id}" disabled></div>
+        <div class="param"><label>指标名称</label><input class="input" value="${m.name}" disabled></div>
+        <div class="param"><label>关联对象</label>
+          <select class="select" id="fObj">${opts.map(o => `<option ${o === m.obj ? 'selected' : ''}>${o}</option>`).join('')}</select>
+        </div>
+        <div class="param"><label>配置状态</label><input class="input" value="${m.st}" disabled></div>
+      </div>
+
+      <div class="sect-title">数据来源与统计口径</div>
+      <div class="param-grid">
+        <div class="param" style="grid-column:1/-1"><label>数据来源</label>
+          <input class="input" id="fSrc" value="${P.esc(m.src)}" placeholder="如：终端与节点抄表通信记录">
+        </div>
+        <div class="param" style="grid-column:1/-1"><label>统计口径</label>
+          <textarea class="input" id="fCal" rows="3" placeholder="统计范围、统计周期与计算方式">${P.esc(m.cal)}</textarea>
+        </div>
+      </div>
+
+      <div class="sect-title">归一化与阈值</div>
+      <div class="param-grid">
+        <div class="param"><label>归一化方式</label>
+          <select class="select" id="fNorm">${norms.map(o => `<option ${o === m.norm ? 'selected' : ''}>${o}</option>`).join('')}</select>
+        </div>
+        <div class="param"><label>阈值划分</label>
+          <input class="input" id="fThr" value="${P.esc(m.thr)}" placeholder="如：优／良／中／差 四档">
+        </div>
+      </div>
+      
+      <div class="sect-title">权重</div>
+      <div class="param-grid">
+        <div class="param"><label>权重</label>
+          <div class="unit"><input class="input" id="fW" value="${P.esc(m.w)}" placeholder="待配置"><span>0—1</span></div>
+        </div>
+        <div class="param"><label>权重合计校验</label><input class="input" value="五项合计待配置" disabled></div>
+      </div>
+
+      <div class="mt16" style="display:flex;justify-content:flex-end;gap:10px">
+        <button class="btn" data-cancel>取消</button>
+        <button class="btn btn-primary" data-save>保存指标配置</button>
+      </div>`
+  });
+
+  wrap.querySelector('[data-cancel]').onclick = () => wrap.remove();
+  wrap.querySelector('[data-save]').onclick = () => {
+    const src = wrap.querySelector('#fSrc').value.trim();
+    const cal = wrap.querySelector('#fCal').value.trim();
+    if (!src || !cal) { P.toast('数据来源与统计口径不能为空', 'warn'); return; }
+    m.obj = wrap.querySelector('#fObj').value;
+    m.src = src;
+    m.cal = cal;
+    m.norm = wrap.querySelector('#fNorm').value;
+    m.thr = wrap.querySelector('#fThr').value.trim() || '待配置';
+    m.w = wrap.querySelector('#fW').value.trim() || '待配置';
+    m.st = (m.norm === '待配置' || m.norm === '待确认' || m.w === '待配置') ? '部分配置' : '已配置';
+    wrap.remove();
+    render();
+    P.toast(m.id + ' ' + m.name + ' 已保存，状态更新为「' + m.st + '」');
+  };
+}
+
+function openSummary() {
+  const missing = METRICS.filter(m => m.st !== '已配置');
+  const wrap = P.openDrawer({
+    title: '台区健康度模型 · 模型汇总', width: 760,
+    body: `
+      <div class="kv" style="margin-bottom:4px">
+        <div class="item"><span class="k">模型名称</span><span class="v">台区健康度模型</span></div>
+        <div class="item"><span class="k">评价对象</span><span class="v">台区终端</span></div>
+        <div class="item"><span class="k">指标数量</span><span class="v">5 项（H1—H5）</span></div>
+        <div class="item"><span class="k">模型状态</span><span class="v">待补充 ${missing.length} 项</span></div>
+      </div>
+      <div class="sect-title">指标配置情况</div>
+      <div class="table-wrap"><table class="tb">
+        <thead><tr><th style="width:52px">编号</th><th>指标名称</th><th style="width:86px">数据来源</th><th style="width:86px">归一化</th><th style="width:76px">阈值</th><th style="width:76px">权重</th><th style="width:86px">状态</th></tr></thead>
+        <tbody>${METRICS.map(m => `<tr>
+          <td class="mono" style="color:#909399">${m.id}</td><td>${m.name}</td>
+          <td>${m.src === '待确认' ? '<span style="color:#cf1322">待确认</span>' : '已填写'}</td>
+          <td>${m.norm.indexOf('待') === 0 ? '<span style="color:#cf1322">' + m.norm + '</span>' : '已填写'}</td>
+          <td>${m.thr === '待配置' ? '<span style="color:#cf1322">待配置</span>' : '已填写'}</td>
+          <td>${m.w === '待配置' ? '<span style="color:#cf1322">待配置</span>' : '已填写'}</td>
+          <td>${NA.statusTag(m.st)}</td></tr>`).join('')}</tbody>
+      </table></div>
+      <div class="sect-title">待补项</div>
+      ${missing.length ? `<ul class="hint" style="padding-left:18px;line-height:2.1">${missing.map(m =>
+        `<li>${m.id} ${m.name}：${[m.src === '待确认' ? '数据来源待确认' : '', m.norm.indexOf('待') === 0 ? '归一化方式' + m.norm : '', m.thr === '待配置' ? '阈值划分待配置' : '', m.w === '待配置' ? '权重待配置' : ''].filter(Boolean).join('、')}</li>`).join('')}</ul>`
+      : '<div class="hint">五项指标均已配置完成，可保存模型。</div>'}
+      <div class="hint mt12">汇总只表达已填写的规则与待补项，不使用示例数据生成评分。</div>`
+  });
+  wrap.querySelector('.x').onclick = () => wrap.remove();
+}
+
+function saveModel() {
+  const missing = METRICS.filter(m => m.st !== '已配置');
+  if (!missing.length) { P.toast('模型已保存，五项指标配置完整'); return; }
+  P.openDialog({
+    title: '保存模型', width: 520,
+    body: `<div style="line-height:1.9;color:#606266">以下 ${missing.length} 项指标尚未配置完整：</div>
+      <ul class="hint" style="padding-left:18px;line-height:2;margin-top:8px">${missing.map(m => `<li>${m.id} ${m.name}（${m.st}）</li>`).join('')}</ul>`,
+    footer: '<button class="btn" data-close>继续配置</button><button class="btn btn-primary" data-ok>保存</button>',
+    onOk: () => { P.toast('模型已保存，待补充 ' + missing.length + ' 项'); }
+  });
+}
+
+render();
+</script>
+</body>
+</html>

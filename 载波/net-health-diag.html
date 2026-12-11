@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>台区问题诊断分析 - SPLC载波通信网络管理系统</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app"></div>
+<script src="app.js"></script>
+<script src="net-analysis.js"></script>
+<script>
+const content = P.renderShell({
+  top: 'net', sub: '台区问题诊断分析',
+  tabs: [{ label: '首页' }, { label: '台区问题诊断分析', on: true }]
+});
+
+/* 已有健康度评估结果：是否符合诊断条件由预置结果标记，不在原型内自拟低分阈值 */
+const LIST = [
+  { id: 'T-01', score: 84.8, level: '良', time: '2026-10-28 21:20:00', ok: false },
+  { id: 'T-02', score: 79.8, level: '中', time: '2026-10-28 21:20:00', ok: true },
+  { id: 'T-03', score: 92.6, level: '优', time: '2026-10-28 21:20:00', ok: false },
+  { id: 'T-04', score: 67.5, level: '差', time: '2026-10-28 21:20:00', ok: true },
+  { id: 'T-05', score: 87.0, level: '良', time: '2026-10-28 21:20:00', ok: false }
+];
+
+const DETAIL = {
+  'T-02': {
+    stats: { online: 171, offline: 15, snr: 15.6, rate: 95.18, dist: '优 96 / 良 48 / 中 27 / 差 15', alarms: 214, off: 82, link: 61, dev: 38, other: 33 },
+    problems: [
+      { obj: '000000000083（PCO）', type: '节点离线', data: '该代理节点及下级 8 个 STA 同时失联；离线原因：组网序列号变化；连续 3 个路由周期无响应',
+        opinion: '判断为代理节点自身通信中断导致下游节点连带离线，而非单个节点故障', plan: '核查该代理节点供电与通信模块状态，必要时远程复位后观察下级节点恢复情况', time: '2026-10-28 21:20:00' },
+      { obj: '20:25:12:30:00:05（STA）', type: '通信质量', data: '信噪比 11.8 dB，低于台区均值 15.6 dB；信号衰减 71.2 dB；抄表成功率 88.4%',
+        opinion: '该节点处于台区末端，信道质量长期为「一般」，属信号覆盖薄弱点', plan: '评估加装中继或调整路由层级，纳入下一轮现场巡检计划', time: '2026-10-28 21:20:00' },
+      { obj: '台区终端', type: '高频告警', data: '近 7 日节点离线告警 82 条，占台区告警 38.3%；集中在 19:00—22:00',
+        opinion: '告警与用电高峰时段重合，判断为时段性信道拥塞引发集中上报', plan: '在高峰时段复测信道占用情况，评估调整上报频率或增加中继节点', time: '2026-10-28 21:20:00' }
+    ]
+  },
+  'T-04': {
+    stats: { online: 82, offline: 16, snr: 11.2, rate: 88.64, dist: '优 41 / 良 26 / 中 17 / 差 14', alarms: 176, off: 71, link: 52, dev: 34, other: 19 },
+    problems: [
+      { obj: '20:25:10:10:00:16（STA）', type: '通信质量', data: '信噪比 8.6 dB；信号衰减 79.5 dB，为全台区最高；抄表成功率 86.2%',
+        opinion: '该节点位于台区末端且信道质量长期为「差」，属覆盖盲区', plan: '纳入现场巡检，评估加装中继或更换通信模块', time: '2026-10-28 21:20:00' },
+      { obj: '20:25:44:10:00:07（STA）', type: '节点离线', data: '连续 5 个路由周期通信成功率为 0；离线原因：节点退网',
+        opinion: '判断为节点失电或通信模块故障，非上级代理节点问题', plan: '现场核查表箱供电与模块状态，恢复后复测 2 个检测周期', time: '2026-10-28 21:20:00' },
+      { obj: '台区终端', type: '高频告警', data: '近 7 日链路中断告警 52 条，占台区告警 29.5%；覆盖 12 个节点，集中于台区末端',
+        opinion: '链路中断告警集中在末端节点，判断与拓扑层级和路由跳数偏高有关', plan: '结合拓扑组网分析复核末端层级与平均路由跳数，评估拓扑优化方案', time: '2026-10-28 21:20:00' }
+    ]
+  }
+};
+
+const TYPE_CLS = { '节点离线': 'tag-critical', '通信质量': 'tag-major', '高频告警': 'tag-warning' };
+
+let cur = null;
+
+function render() {
+  content.innerHTML = cur ? detailHtml() : listHtml();
+  if (cur) {
+    content.querySelector('#btnBack').onclick = () => { cur = null; render(); };
+    content.querySelectorAll('[data-prob]').forEach(b => b.onclick = () => openProb(+b.dataset.prob));
+  } else {
+    content.querySelectorAll('[data-go]').forEach(b => b.onclick = () => {
+      const id = b.dataset.go;
+      if (!DETAIL[id]) { P.toast('该评估结果暂无诊断记录', 'warn'); return; }
+      cur = id; render();
+    });
+  }
+}
+
+function listHtml() {
+  return `
+  <div class="panel">
+    <div class="panel-head">已有健康度评估结果<span class="sub">诊断以已有评估结果为入口，不支持跳过评估直接选台区</span>
+      <span class="spacer"></span>${NA.demoTag()}</div>
+    <div class="hint" style="margin-bottom:12px">对台区及其下属节点进行快速诊断，依据问题诊断规则，结合节点统计、通信质量与告警统计数据，识别节点离线、通信质量与高频告警问题。</div>
+    <div class="table-wrap">
+      <table class="tb tb-fixed">
+        <thead><tr>
+          <th style="width:58px">序号</th><th>台区终端</th>
+          <th style="width:96px">综合评分</th><th style="width:88px">健康等级</th>
+          <th style="width:150px">评分时间</th>
+          <th style="width:150px">是否符合诊断条件</th>
+          <th style="width:96px">操作</th>
+        </tr></thead>
+        <tbody>
+          ${LIST.map((r, i) => {
+            const t = NA.byId(r.id);
+            return `<tr>
+              <td class="col-idx">${i + 1}</td>
+              <td>
+                <div class="ellip" title="${P.esc(t.name)}" style="color:#303133">${P.esc(t.name)}</div>
+                <div style="font-size:11px;color:#909399;margin-top:2px">物联标识码 <span class="mono">${t.code}</span> · ${t.org}</div>
+              </td>
+              <td style="font-variant-numeric:tabular-nums;color:#1f2329">${r.score.toFixed(1)}</td>
+              <td>${NA.levelTag(r.level)}</td>
+              <td class="nowrap">${r.time}</td>
+              <td>${r.ok ? '<span class="tag tag-blue">符合</span>' : '<span class="tag tag-gray">不符合</span>'}</td>
+              <td>${r.ok
+                ? `<button class="btn-text" data-go="${r.id}">查看诊断</button>`
+                : `<button class="btn-text" disabled style="color:#c0c4cc;cursor:not-allowed" title="该评估结果不满足诊断条件">查看诊断</button>`}</td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>
+    <div class="hint mt8">是否符合诊断条件由评估结果标记；不满足条件时不进入问题诊断。</div>
+  </div>
+
+  <div class="panel" style="margin-top:12px">
+    <div class="panel-head">诊断说明</div>
+    <div class="grid2" style="gap:8px 32px">
+      <div class="hint" style="line-height:2">
+        1. 诊断对象为台区终端及其下属节点。<br>
+        2. 问题类型包括节点离线、通信质量与高频告警。<br>
+        3. 每条问题须对应具体节点与数据依据。
+      </div>
+      <div class="hint" style="line-height:2">
+        4. 处理推荐方案按问题对象给出，不表示已执行处置。<br>
+        5. 诊断时间为本次诊断的生成时间。<br>
+        6. 无已有评估结果时不显示诊断结论。
+      </div>
+    </div>
+  </div>`;
+}
+
+function detailHtml() {
+  const t = NA.byId(cur);
+  const row = LIST.find(r => r.id === cur);
+  const d = DETAIL[cur];
+
+  return `
+  <div class="panel">
+    <div class="panel-head" style="flex-wrap:wrap">
+      <button class="btn btn-sm" id="btnBack">&#8592; 返回评估结果</button>
+      <span class="sub" style="margin-left:4px">台区问题诊断分析 / ${P.esc(t.org)}</span>
+      <span class="spacer"></span>
+      <span class="hint">诊断时间 2026-10-28 21:20:00</span>
+      ${NA.demoTag()}
+    </div>
+    <div class="na-trace" style="margin-bottom:0">
+      <span class="na-trace-i"><i>台区终端</i>${P.esc(t.name.length > 40 ? t.name.slice(0, 40) + '…' : t.name)}</span>
+      <span class="na-trace-sep">·</span>
+      <span class="na-trace-i"><i>物联标识码</i><span class="mono">${t.code}</span></span>
+      <span class="na-trace-sep">·</span>
+      <span class="na-trace-i"><i>综合评分</i>${row.score.toFixed(1)} 分 ${NA.levelTag(row.level)}</span>
+      <span class="na-trace-sep">·</span>
+      <span class="na-trace-i"><i>节点总数</i>${t.total} 个</span>
+    </div>
+  </div>
+
+  <div class="grid3" style="margin-top:12px">
+    <div class="stat">
+      <div class="t">节点统计</div>
+      <div class="n">${t.online}<small>/ ${t.total} 在线</small></div>
+      <div class="s">CCO 1 · PCO ${t.pco} · STA ${t.sta}；离线 ${d.stats.offline} 个</div>
+    </div>
+    <div class="stat">
+      <div class="t">通信质量</div>
+      <div class="n">${d.stats.snr.toFixed(1)}<small>dB 平均信噪比</small></div>
+      <div class="s">抄表成功率 ${d.stats.rate.toFixed(2)}%；等级分布 ${d.stats.dist}</div>
+    </div>
+    <div class="stat">
+      <div class="t">告警统计（近 7 日）</div>
+      <div class="n">${d.stats.alarms}<small>条</small></div>
+      <div class="s">节点离线 ${d.stats.off} · 链路中断 ${d.stats.link} · 设备异常 ${d.stats.dev} · 其他 ${d.stats.other}</div>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-top:12px">
+    <div class="panel-head">问题明细<span class="sub">共 ${d.problems.length} 项，按问题对象与类型给出诊断意见</span></div>
+    <div class="table-wrap">
+      <table class="tb tb-fixed">
+        <thead><tr>
+          <th style="width:58px">序号</th>
+          <th style="width:196px">问题对象</th>
+          <th style="width:96px">问题类型</th>
+          <th>相关数据</th>
+          <th style="width:210px">诊断意见</th>
+          <th style="width:210px">处理推荐方案</th>
+          <th style="width:140px">诊断时间</th>
+          <th style="width:76px">依据</th>
+        </tr></thead>
+        <tbody>
+          ${d.problems.map((p, i) => `<tr>
+            <td class="col-idx">${i + 1}</td>
+            <td class="mono" style="font-size:11px">${P.esc(p.obj)}</td>
+            <td><span class="tag ${TYPE_CLS[p.type]}">${p.type}</span></td>
+            <td><div class="clamp2" title="${P.esc(p.data)}">${P.esc(p.data)}</div></td>
+            <td><div class="clamp2" title="${P.esc(p.opinion)}">${P.esc(p.opinion)}</div></td>
+            <td><div class="clamp2" title="${P.esc(p.plan)}">${P.esc(p.plan)}</div></td>
+            <td class="nowrap">${p.time}</td>
+            <td style="white-space:nowrap"><button class="btn-text" data-prob="${i}">查看</button></td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+    <div class="hint mt8">处理推荐方案按问题对象展示，不表示已执行处置。</div>
+  </div>`;
+}
+
+function openProb(i) {
+  const t = NA.byId(cur);
+  const p = DETAIL[cur].problems[i];
+  const wrap = P.openDrawer({
+    title: p.obj + ' · 诊断依据', width: 700,
+    body: `
+      <div class="sect-title" style="margin-top:0">问题信息</div>
+      <div class="kv">
+        <div class="item"><span class="k">问题对象</span><span class="v mono">${P.esc(p.obj)}</span></div>
+        <div class="item"><span class="k">问题类型</span><span class="v"><span class="tag ${TYPE_CLS[p.type]}">${p.type}</span></span></div>
+        <div class="item"><span class="k">所属台区</span><span class="v">${t.code}</span></div>
+        <div class="item"><span class="k">诊断时间</span><span class="v">${p.time}</span></div>
+      </div>
+      <div class="sect-title">数据依据</div>
+      <div style="background:#fafbfe;border:1px solid #ebeef5;border-radius:6px;padding:12px 14px;line-height:1.9;color:#606266">${P.esc(p.data)}</div>
+      <div class="sect-title">诊断意见</div>
+      <div style="line-height:1.9;color:#303133">${P.esc(p.opinion)}</div>
+      <div class="sect-title">处理推荐方案</div>
+      <div style="background:#f7f9ff;border:1px solid #d6e4ff;border-radius:6px;padding:12px 14px;line-height:1.9;color:#303133">${P.esc(p.plan)}</div>
+      <div class="hint mt12">依据取自该台区的节点统计、通信质量与告警统计；推荐方案为建议动作，不代表已执行处置。</div>`
+  });
+  wrap.querySelector('.x').onclick = () => wrap.remove();
+}
+
+render();
+</script>
+</body>
+</html>

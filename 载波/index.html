@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>功能导航 - SPLC载波通信网络管理系统</title>
+<link rel="stylesheet" href="app.css">
+<style>
+.hero { background:#fff; border-radius:8px; padding:22px 24px; }
+.hero h1 { margin:0 0 6px; font-size:20px; font-weight:600; color:#1f2329; }
+.hero p { margin:0; font-size:13px; color:#606266; line-height:1.9; }
+.cards { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin-top:12px; }
+.card { background:#fff; border:1px solid #ebeef5; border-radius:8px; padding:16px 18px; display:flex; flex-direction:column; }
+.card:hover { border-color:#c7d6fd; box-shadow:0 4px 14px rgba(33,89,252,.08); }
+.card h3 { margin:0; font-size:15px; font-weight:600; color:#1f2329; display:flex; align-items:center; gap:8px; }
+.card .req { font-size:11px; color:#909399; margin-top:6px; }
+.card .desc { font-size:12px; color:#606266; line-height:1.8; margin:10px 0 14px; flex:1; }
+.card .go { align-self:flex-start; }
+.legend { display:flex; gap:16px; font-size:12px; color:#606266; margin-top:14px; }
+.legend span { display:flex; align-items:center; gap:6px; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="app.js"></script>
+<script>
+const content = P.renderShell({ top: 'home', tabs: [{ label: '首页', on: true }] });
+
+const PAGES = [
+  { title: '告警监控', req: '117—123（W-ZB01-001-112 至 118）', type: 'mod', href: 'alarm-monitor.html', desc: '页签「活动告警／消除」承担状态切换；活动告警列表 11 列，处理状态仅保留待处理/已处理；活动次数展开合并明细（首次计次/合并计次/重传不计次）；消除后告警即时移出列表并在「消除」页签留痕；停电、复电、相序不对、节点离线四类识别的结果即告警记录，停电/复电记录带上报状态；压缩与降噪统计（压缩前/后条数、压缩比、接收/丢弃条数、降噪率）。' },
+  { title: '告警规则配置', req: '117—127 规则（W-ZB01-001-112 至 127）', type: 'mod', href: 'rule-config.html', desc: '12 类规则统一承载：压缩、降噪、消除、过零检测、离线判定、故障检测、质量检测、故障关联、影响分析、频率统计、趋势分析、分布分析。按规则类型动态渲染参数，含正整数与百分比校验、启停、复制、编辑与删除。' },
+  { title: '检测管理', req: 'W-ZB01-001-119、W-ZB01-001-120、W-ZB01-001-121', type: 'new', href: 'patrol.html', desc: '配置节点长期离线和 STA 信道质量规则，维护检测任务，查看执行记录和检测结果。' },
+  { title: '故障根因分析', req: '127（W-ZB01-001-122）', type: 'new', href: 'root-cause.html', desc: '分析结果列表含根因类型、根因结论与分析时间；详情分根因结论、按时间排序的证据信息（节点变更记录、离网原因、关联告警）与处理建议。' },
+  { title: '故障影响范围分析', req: '128（W-ZB01-001-123）', type: 'new', href: 'impact-scope.html', desc: '列表含受影响设备数、受影响台区、持续时间与严重程度；详情分故障信息、受影响设备列表（直接/间接影响）、台区范围与持续时间、严重程度；影响范围拓扑图以故障节点为根，直接/间接影响分色。' },
+  { title: '故障频率统计', req: '129（W-ZB01-001-124）', type: 'new', href: 'freq-stats.html', desc: '统计周期与维度选择；按维度展示故障次数与占比；高频故障类型排行（条形图 + 列表并列、降序、高频标识）；高发区域按所属单位归集。' },
+  { title: '故障趋势分析', req: '130（W-ZB01-001-125）', type: 'new', href: 'trend-stats.html', desc: '时间粒度切换（时/日/周/月）与分析区间；折线图呈现各时间点故障次数，标注相邻时间点变化率，以波峰波谷呈现周期性变化；不输出趋势判定结果。' },
+  { title: '故障分布分析', req: '131（W-ZB01-001-126）', type: 'new', href: 'dist-stats.html', desc: '分析维度切换（区域/设备类型/故障类型）；故障区域分布条形图、故障类型占比环形图；高发区域与高发设备类型降序列表，与分布图联动。' },
+  { title: '故障统计报表', req: '132（W-ZB01-001-127）', type: 'new', href: 'report-stats.html', desc: '统计周期（日/周/月/自定义）与统计维度选择并生成报表；汇总报表按维度分层展示合计；分类统计表以页签形式逐行列出维度取值与故障次数；报表查询按统计周期与报表类型筛选。' }
+];
+
+/* 网络分析：本期样板 5 页，其余 6 页待补 */
+const NETPAGES = [
+  { title: '台区健康度模型', req: '133（W-ZB01-001-128）', href: 'net-health-model.html', desc: 'H1—H5 五项指标（通信成功率、终端节点运行状态、通信信道干扰特性、相位分布、告警分布）；行内「配置」抽屉填写数据来源、统计口径、归一化、阈值与权重；模型汇总逐项标示缺项；模型页无测评入口。' },
+  { title: '台区健康度评分', req: '134（W-ZB01-001-129）', href: 'net-health-score.html', desc: '选择台区后「开始测评」；综合评分卡（分数＋等级＋颜色）、五类指标明细（得分/权重/加权分/等级）、健康度优化建议；点击指标查看评价依据。' },
+  { title: '台区健康度报表生成', req: '135（W-ZB01-001-130）', href: 'net-health-report.html', desc: '台区＋时间范围生成报表：三项概览（抄表成功率/平均信噪比/节点在线率）、五维分数条形、抄表成功率趋势折线与同源时序表；悬停看值，改筛选后报表标「与当前筛选条件不一致」。' },
+  { title: '台区问题诊断分析', req: '136（W-ZB01-001-131）', href: 'net-health-diag.html', desc: '先从已有健康度评估结果定位台区，符合条件才可进入诊断；详情含节点统计/通信质量/告警统计三块摘要与问题明细（对象、类型、数据、意见、推荐方案、时间），问题可展开依据。' },
+  { title: '通信质量模型', req: '137（W-ZB01-001-132）', href: 'net-quality-model.html', desc: 'Q1—Q8 八项指标（信道状态、信号衰减、信噪比、运行状态、上下行成功率、代理变更次数、抄表成功率）；行内配置适用对象、数据来源、统计口径与归一化方式；模型页不测评。' },
+  { title: '通信质量评分', req: '138（W-ZB01-001-133）', href: 'net-quality-score.html', desc: '八项子项得分（Q1—Q8）可点选切换；明细区按「节点原始指标—归一化处理—台区聚合—子项得分」四段呈现；节点可点开查看全部指标值。' },
+  { title: '通信质量报表生成', req: '139（W-ZB01-001-134）', href: 'net-quality-report.html', desc: '综合评分条＋八项指标摘要（当前值/区间均值/数据时间）；趋势区可切换上行、下行成功率、信噪比、信号衰减，信号衰减只有快照值时提示无时序数据。' },
+  { title: '通信质量问题诊断分析', req: '140（W-ZB01-001-135）', href: 'net-quality-diag.html', desc: '从已有台区通信质量综合分析结果进入；问题表按问题节点、问题类型、通信质量指标、依据、诊断意见、推荐方案、诊断时间展示；无待诊断节点时给空态。' },
+  { title: '拓扑组网模型', req: '141（W-ZB01-001-136）', href: 'net-topo-model.html', desc: 'T1—T6 六项指标（平均/最大路由跳数、代理变更频率、拓扑层级、组网耗时、平均通信时延），按拓扑结构合理性与组网动态性能两个评价目标归类；本页不运行测评。' },
+  { title: '拓扑组网评分', req: '142（W-ZB01-001-137）', href: 'net-topo-score.html', desc: '左侧三层拓扑关系图（CCO/PCO/STA 分层、异常节点描边、节点可点开），右侧六项指标值、两个维度得分（可展开相关指标）、综合得分与评估等级。' },
+  { title: '拓扑组网报表生成', req: '143（W-ZB01-001-138）', href: 'net-topo-report.html', desc: '拓扑分析区（关系图＋六项指标摘要）、综合评分区、关键组网指标趋势；组网耗时只有快照值时提示无时序数据；点击节点查看节点与代理关系。' }
+];
+
+/* 配置管理 · 设备配置：四个页签 */
+const DEVPAGES = [
+  { title: '设备复位配置', req: 'W-ZB01-001-092', href: 'device-config.html?tab=reset', desc: '选择台区终端及其安装的 CCO，展示物联标识码、设备类型、CCO MAC 地址与模块类型；固定参数「复位」，系统判断指令安全性后下发；结果区分别呈现设备配置结果与 CCO 复位状态。' },
+  { title: '离线开关配置', req: 'W-ZB01-001-093', href: 'device-config.html?tab=offline', desc: '选择安装 PCO、STA 等模块的设备，展示设备名称、所属台区、物联标识码、模块类型与 MAC 地址；下发离线指令后，指令配置结果与设备离线状态分开呈现。' },
+  { title: '事件上报开关配置', req: 'W-ZB01-001-094', href: 'device-config.html?tab=event', desc: '按设备支持的事件类型设置上报开关，按设备和事件类型查看配置结果。' },
+  { title: '频谱管理', req: 'W-ZB01-001-095', href: 'device-config.html?tab=spectrum', desc: '五组公用 SPLC 载波频段分别展示占用状态与使用 CCO（文字＋颜色）；自动分配按策略调整 CCO 频段，手动分配由用户选择 CCO 与空闲目标频段；结果更新配置列表与占用分布。' }
+];
+
+content.innerHTML = `
+  <div class="hero">
+    <h1>故障管理</h1>
+    <p>告警监控、检测管理、故障分析和统计查询。</p>
+    <div class="legend">
+      <span><span class="tag tag-blue">改造</span> 在现有页面上叠加</span>
+      <span><span class="tag tag-red">新增</span> 全新页面</span>
+      <span class="muted">菜单中带「新增 / 改造」角标即为本期改动点</span>
+    </div>
+  </div>
+  <div class="cards">
+    ${PAGES.map(p => `
+      <div class="card">
+        <h3>${p.title} <span class="tag ${p.type === 'new' ? 'tag-red' : 'tag-blue'}">${p.type === 'new' ? '新增' : '改造'}</span></h3>
+        <div class="req">对应需求：${p.req}</div>
+        <div class="desc">${p.desc}</div>
+        <a class="btn btn-primary go" href="${p.href}">打开页面</a>
+      </div>`).join('')}
+  </div>
+
+  <div class="hero" style="margin-top:12px">
+    <h1>网络分析</h1>
+    <p>查看台区网络、通信质量和拓扑组网的测评结果。</p>
+    <div class="legend">
+      <span><span class="tag tag-red">新增</span> 全新页面</span>
+      <span class="muted">模型页只建指标口径，评分页才发起测评，诊断页从已有评估结果进入</span>
+    </div>
+  </div>
+  <div class="cards">
+    ${NETPAGES.map(p => `
+      <div class="card">
+        <h3>${p.title} <span class="tag tag-red">新增</span></h3>
+        <div class="req">对应需求：${p.req}</div>
+        <div class="desc">${p.desc}</div>
+        <a class="btn btn-primary go" href="${p.href}">打开页面</a>
+      </div>`).join('')}
+  </div>
+
+  <div class="hero" style="margin-top:12px">
+    <h1>设备配置</h1>
+    <p>覆盖「配置管理 / 设备配置」下四个页签：设备复位配置、离线开关配置、事件上报开关配置、频谱管理（W-ZB01-001-092 至 095）。
+       前三项沿用「筛选定位—配置操作—结果展示」布局；频谱管理以频段占用为起点，先看频段再分配 CCO。</p>
+    <div class="legend">
+      <span><span class="tag tag-red">新增</span> 全新页面</span>
+      <span class="muted">指令安全判断由系统完成，页面不设人工二次确认；配置结果与设备状态分别展示</span>
+    </div>
+  </div>
+  <div class="cards" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+    ${DEVPAGES.map(p => `
+      <div class="card">
+        <h3>${p.title} <span class="tag tag-red">新增</span></h3>
+        <div class="req">对应需求：${p.req}</div>
+        <div class="desc">${p.desc}</div>
+        <a class="btn btn-primary go" href="${p.href}">打开页面</a>
+      </div>`).join('')}
+  </div>
+`;
+</script>
+</body>
+</html>
+

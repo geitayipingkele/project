@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>台区健康度评分 - SPLC载波通信网络管理系统</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app"></div>
+<script src="app.js"></script>
+<script src="net-analysis.js"></script>
+<script>
+const content = P.renderShell({
+  top: 'net', sub: '台区健康度评分',
+  tabs: [{ label: '首页' }, { label: '台区健康度评分', on: true }]
+});
+
+const DIMS = [
+  { id: 'H1', name: '通信成功率', w: 0.30, src: '终端与节点抄表通信记录', cal: '按日统计成功通信次数与应通信次数，取比值' },
+  { id: 'H2', name: '终端节点运行状态', w: 0.20, src: '节点设备状态、离线次数、复位次数', cal: '按日统计在线节点占比与异常复位次数' },
+  { id: 'H3', name: '通信信道干扰特性', w: 0.20, src: '信道状态信息、信噪比、信号衰减', cal: '按节点统计信道质量等级与干扰程度' },
+  { id: 'H4', name: '相位分布', w: 0.15, src: '设备档案相序类型、三相节点数量分布', cal: '按台区统计三相节点数量与不均衡度' },
+  { id: 'H5', name: '告警分布', w: 0.15, src: '告警记录按类型与等级统计', cal: '按日统计各类告警条数与占比' }
+];
+
+/* 预置演示结果：不由页面推导，正式等级名称与颜色以模型配置为准 */
+const RESULT = {
+  'T-01': { s: [91.2, 84.5, 76.8, 88.0, 79.5], total: 84.8, level: '良', time: '2026-10-28 21:20:00' },
+  'T-02': { s: [88.0, 79.4, 70.2, 82.6, 74.1], total: 79.8, level: '中', time: '2026-10-28 21:20:00' },
+  'T-03': { s: [95.4, 92.8, 88.6, 94.2, 90.5], total: 92.6, level: '优', time: '2026-10-28 21:20:00' },
+  'T-04': { s: [72.6, 66.4, 61.8, 70.2, 63.5], total: 67.5, level: '差', time: '2026-10-28 21:20:00' },
+  'T-05': { s: [90.8, 86.2, 82.4, 89.6, 84.0], total: 87.0, level: '良', time: '2026-10-28 21:20:00' }
+};
+
+const ADVICE = {
+  H1: '通信成功率偏低，建议核查台区终端与集中器之间的通信链路，重点排查抄表时段的上行丢包。',
+  H2: '终端节点运行状态偏低，离线节点集中在少数代理节点下，建议结合节点故障检测复核上级代理节点。',
+  H3: '通信信道干扰特性偏低，建议核查信道占用与同频干扰源，重点关注用电高峰时段的信道质量变化。',
+  H4: '相位分布不均衡，建议核查三相节点接入情况，评估负荷调整与相序核对。',
+  H5: '告警分布集中，建议结合告警监控复核高频告警的类型与发生时段，定位集中上报的节点范围。'
+};
+
+const lv = s => s >= 90 ? '优' : s >= 80 ? '良' : s >= 70 ? '中' : '差';
+const LEVEL_COLOR = { '优': '#52c41a', '良': '#2159fc', '中': '#fa8c16', '差': '#f5222d' };
+
+let term = null, loading = false, shown = false;
+
+function render() {
+  content.innerHTML = `
+  <div class="panel">
+    <div class="toolbar">
+      ${NA.termField(term)}
+      <div class="field" style="flex:0 0 auto">
+        <label>所用模型</label>
+        <span style="font-size:12px;color:#606266">台区健康度模型 v0.1 · 5 项指标 · 部分配置 2 项</span>
+      </div>
+      <span style="margin-left:auto"></span>
+      <button class="btn btn-primary" id="btnRun" ${term ? '' : 'disabled style="opacity:.5;cursor:not-allowed"'}>开始测评</button>
+    </div>
+    <div class="hint mt8">测评按模型配置的指标、归一化规则与权重执行。</div>
+  </div>
+
+  <div class="panel" style="margin-top:12px">
+    <div class="panel-head">测评结果<span class="sub">综合评分、健康等级、五类指标明细与优化建议</span>
+      <span class="spacer"></span>${shown ? NA.demoTag() : ''}</div>
+    <div id="resultBox">${resultHtml()}</div>
+  </div>`;
+
+  NA.bindPick(content, t => { term = t; shown = false; render(); });
+  const btn = content.querySelector('#btnRun');
+  if (btn) btn.onclick = () => {
+    if (!term) { P.toast('请先选择台区终端', 'warn'); return; }
+    loading = true; shown = false; render();
+    setTimeout(() => { loading = false; shown = true; render(); P.toast('测评完成'); }, 800);
+  };
+  content.querySelectorAll('[data-dim]').forEach(b => b.onclick = () => openDim(+b.dataset.dim));
+}
+
+function resultHtml() {
+  if (!term) return NA.stateBlock({ title: '请选择台区终端后发起测评', desc: '选择台区终端后点击「开始测评」，结果将按所选模型呈现。' });
+  if (loading) return NA.loadingBlock('正在按台区健康度模型计算，请稍候');
+  if (!shown) return NA.stateBlock({ title: '已选择台区，尚未发起测评', desc: '点击「开始测评」按当前模型计算评分。' });
+
+  const r = RESULT[term.id];
+  const dims = DIMS.map((d, i) => ({ ...d, score: r.s[i], level: lv(r.s[i]), weighted: r.s[i] * d.w }));
+  const lowest = dims.slice().sort((a, b) => a.score - b.score).slice(0, 2);
+
+  return `
+    ${NA.trace([
+      { k: '台区终端', v: term.name.length > 26 ? term.name.slice(0, 26) + '…' : term.name },
+      { k: '所用模型', v: '台区健康度模型 v0.1' },
+      { k: '数据范围', v: '2026-10-22 至 2026-10-28' },
+      { k: '评分时间', v: r.time }
+    ])}
+
+    <div class="na-score">
+      <div class="sc">
+        <span class="num" style="color:${LEVEL_COLOR[r.level]}">${r.total.toFixed(1)}</span>
+        <span class="unit">分</span>
+        ${NA.levelTag(r.level)}
+      </div>
+      <div class="meta">
+        <div><i>健康等级</i>${r.level}</div>
+        <div><i>指标项</i>5 项全部参与</div>
+        <div><i>台区终端</i>${term.code}</div>
+        <div><i>所属单位</i>${term.org}</div>
+      </div>
+    </div>
+
+    <div class="sect-title">五类指标评价明细</div>
+    <div class="table-wrap">
+      <table class="tb tb-fixed">
+        <thead><tr>
+          <th style="width:58px">编号</th><th style="width:186px">指标名称</th><th>数据来源</th>
+          <th style="width:84px">得分</th><th style="width:88px">权重</th><th style="width:96px">加权分</th>
+          <th style="width:84px">等级</th><th style="width:70px">操作</th>
+        </tr></thead>
+        <tbody>
+          ${dims.map((d, i) => `<tr>
+            <td class="mono" style="color:#909399">${d.id}</td>
+            <td>${d.name}</td>
+            <td><div class="ellip" title="${P.esc(d.src)}" style="color:#606266">${P.esc(d.src)}</div></td>
+            <td style="font-variant-numeric:tabular-nums;color:#1f2329">${d.score.toFixed(1)}</td>
+            <td>${d.w.toFixed(2)}</td>
+            <td style="font-variant-numeric:tabular-nums">${d.weighted.toFixed(2)}</td>
+            <td>${NA.levelTag(d.level)}</td>
+            <td><button class="btn-text" data-dim="${i}">依据</button></td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+    <div class="hint mt8">综合得分由五项加权分求和。</div>
+
+    <div class="sect-title">健康度优化建议</div>
+    ${lowest.map((d, i) => `<div class="na-advice">
+      <span class="no">${i + 1}</span>
+      <div><b>${d.id} ${d.name}（${d.score.toFixed(1)} 分，${d.level}）</b>：${ADVICE[d.id]}</div>
+    </div>`).join('')}
+    <div class="na-advice">
+      <span class="no">3</span>
+      <div><b>整体</b>：当前健康等级为「${r.level}」，建议优先处理上述两项低分指标，处理后在「台区健康度报表生成」中观察关键指标变化趋势。</div>
+    </div>
+    <div class="hint mt12">优化建议与本次等级及指标明细关联展示，不作为已执行处置。</div>`;
+}
+
+function openDim(i) {
+  const r = RESULT[term.id];
+  const d = DIMS[i];
+  const score = r.s[i];
+  const wrap = P.openDrawer({
+    title: d.id + ' ' + d.name + ' · 评价依据', width: 680,
+    body: `
+      <div class="sect-title" style="margin-top:0">指标取值</div>
+      <div class="kv">
+        <div class="item"><span class="k">指标编号</span><span class="v mono">${d.id}</span></div>
+        <div class="item"><span class="k">指标得分</span><span class="v">${score.toFixed(1)} 分 ${NA.levelTag(lv(score))}</span></div>
+        <div class="item"><span class="k">权重</span><span class="v">${d.w.toFixed(2)}</span></div>
+        <div class="item"><span class="k">加权分</span><span class="v">${(score * d.w).toFixed(2)}</span></div>
+        <div class="item full"><span class="k">数据来源</span><span class="v">${P.esc(d.src)}</span></div>
+        <div class="item full"><span class="k">统计口径</span><span class="v">${P.esc(d.cal)}</span></div>
+      </div>
+      <div class="sect-title">判定过程</div>
+      <div class="table-wrap"><table class="tb">
+        <thead><tr><th>环节</th><th>结果</th></tr></thead>
+        <tbody>
+          <tr><td style="width:150px">原始取值</td><td>${score > 85 ? '高于台区历史均值' : '低于台区历史均值'}</td></tr>
+          <tr><td>归一化结果</td><td>${(score / 100).toFixed(3)}</td></tr>
+          <tr><td>所处阈值区间</td><td>${lv(score)}</td></tr>
+          <tr><td>加权分</td><td>${(score * d.w).toFixed(2)}</td></tr>
+        </tbody>
+      </table></div>
+      <div class="sect-title">结论</div>
+      <div style="background:#fafbfe;border:1px solid #ebeef5;border-radius:6px;padding:12px 14px;line-height:1.9;color:#606266">${ADVICE[d.id]}</div>
+      `
+  });
+  wrap.querySelector('.x').onclick = () => wrap.remove();
+}
+
+render();
+</script>
+</body>
+</html>

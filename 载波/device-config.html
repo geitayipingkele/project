@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>设备配置 - SPLC载波通信网络管理系统</title>
+<link rel="stylesheet" href="app.css">
+<style>
+/* 设备配置页局部样式 */
+.dc-tabs { display: flex; gap: 6px; }
+.dc-tabs button {
+  height: 32px; padding: 0 18px; border: 1px solid #c9d4ee; background: #f6f9fe;
+  color: #606266; font-size: 13px; cursor: pointer; border-radius: 4px;
+}
+.dc-tabs button.on { background: #ebeffe; color: #2464fc; border-color: #a9c0fb; font-weight: 500; }
+.dc-pick {
+  display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px;
+  border: 1px solid #dcdfe6; border-radius: 4px; background: #fff; cursor: pointer; font-size: 13px; color: #303133;
+}
+.dc-pick:hover { border-color: #b6c8fd; color: #2159fc; }
+.dc-pick .n { color: #2159fc; font-weight: 500; }
+.dc-pick .ph { color: #c0c4cc; }
+.dc-hlist { display: flex; flex-wrap: wrap; border: 1px solid #ebeef5; border-radius: 6px; overflow: hidden; }
+.dc-hlist .it { flex: 1 1 0; min-width: 160px; padding: 10px 14px; border-right: 1px solid #ebeef5; }
+.dc-hlist .it:last-child { border-right: none; }
+.dc-hlist .k { display: block; font-size: 11px; color: #909399; }
+.dc-hlist .v { display: block; font-size: 13px; color: #1f2329; margin-top: 5px; word-break: break-all; }
+.dc-band { border: 1px solid #ebeef5; border-radius: 6px; padding: 12px 14px; }
+.dc-band .r { font-size: 13px; font-weight: 600; color: #1f2329; }
+.dc-band .m { font-size: 11px; color: #909399; margin-top: 6px; line-height: 1.9; }
+.dc-band.on { border-color: #ffccc7; background: #fff8f7; }
+.dc-band.free { border-color: #b7eb8f; background: #f8fff5; }
+.dc-chart { position: relative; }
+.dc-legend { display: flex; gap: 16px; font-size: 12px; color: #606266; margin-bottom: 6px; }
+.dc-legend span { display: flex; align-items: center; gap: 6px; }
+.dc-legend i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="app.js"></script>
+<script>
+const TABS = [
+  { key: 'reset', label: '设备复位配置' },
+  { key: 'offline', label: '离线开关配置' },
+  { key: 'event', label: '事件上报开关配置' },
+  { key: 'spectrum', label: '频谱管理' }
+];
+const qs = new URLSearchParams(location.search).get('tab');
+let tab = TABS.some(t => t.key === qs) ? qs : 'reset';
+
+const content = P.renderShell({
+  top: 'cfg', sub: '设备配置',
+  tabs: [{ label: '首页' }, { label: '设备配置', on: true }]
+});
+
+/* ---------------- 演示数据 ---------------- */
+const TERMS = [
+  { id: 'T-01', name: '科城F25-智能台区终端#001', code: '012500139970', type: '智能台区终端', ccos: [{ mac: '00:11:11:00:00:60', module: 'HPLC-V2' }] },
+  { id: 'T-02', name: '上步F12-智能台区终端#014', code: '012500140215', type: '智能台区终端', ccos: [{ mac: '00:11:22:00:00:41', module: 'HPLC-V1' }] },
+  { id: 'T-03', name: '桂城F08-智能台区终端#007', code: '012500141883', type: '智能台区终端', ccos: [{ mac: '00:11:33:00:00:17', module: 'HPLC-V2' }] },
+  { id: 'T-04', name: '长安F21-智能台区终端#021', code: '012500143006', type: '智能台区终端', ccos: [{ mac: '00:11:44:00:00:88', module: 'HPLC-V2' }] },
+  { id: 'T-05', name: '吉大F05-智能台区终端#003', code: '012500144512', type: '智能台区终端', ccos: [{ mac: '00:11:55:00:00:23', module: 'HPLC-V2' }] },
+  { id: 'T-06', name: '福田保税区2号公变-智能台区终端#009', code: '012500140987', type: '智能台区终端', ccos: [{ mac: '00:11:66:00:00:12', module: 'HPLC-V1' }] },
+  { id: 'T-07', name: '平洲工业园3号-智能台区终端#012', code: '012500141902', type: '智能台区终端', ccos: [{ mac: '00:11:77:00:00:35', module: 'HPLC-V2' }] },
+  { id: 'T-08', name: '乌沙社区1号-智能台区终端#018', code: '012500143117', type: '智能台区终端', ccos: [{ mac: '00:11:88:00:00:47', module: 'HPLC-V2' }] },
+  { id: 'T-09', name: '情侣路2号箱变-智能台区终端#005', code: '012500144601', type: '智能台区终端', ccos: [{ mac: '00:11:99:00:00:58', module: 'HPLC-V1' }] },
+  { id: 'T-10', name: '科城F18-智能台区终端#032', code: '012500145118', type: '智能台区终端', ccos: [{ mac: '00:12:11:00:00:69', module: 'HPLC-V2' }] },
+  { id: 'T-11', name: '桂城F21-智能台区终端#026', code: '012500145230', type: '智能台区终端', ccos: [{ mac: '00:12:22:00:00:73', module: 'HPLC-V2' }] },
+  { id: 'T-12', name: '长安F09-智能台区终端#044', code: '012500145377', type: '智能台区终端', ccos: [{ mac: '00:12:33:00:00:85', module: 'HPLC-V1' }] }
+];
+
+const DEVICES = [
+  { id: 'D-01', name: '乌沙社区1号公变-采集终端#021', term: '长安F21-智能台区终端#021', code: '012500143006', module: 'STA', mac: '20:25:44:10:00:07' },
+  { id: 'D-02', name: '平洲工业园3号配电站-代理节点#091', term: '桂城F08-智能台区终端#007', code: '000000000091', module: 'PCO', mac: '00:11:33:00:00:91' },
+  { id: 'D-03', name: '科城F25-2号表箱-载波模块#016', term: '科城F25-智能台区终端#001', code: '012500139970', module: 'STA', mac: '20:25:10:10:00:16' },
+  { id: 'D-04', name: '情侣路2号箱变-代理节点#061', term: '吉大F05-智能台区终端#003', code: '000000000061', module: 'PCO', mac: '00:11:55:00:00:61' },
+  { id: 'D-05', name: '上步F12-3号表箱-载波模块#005', term: '上步F12-智能台区终端#014', code: '012500140215', module: 'STA', mac: '20:25:12:30:00:05' },
+  { id: 'D-06', name: '福田保税区2号公变-代理节点#083', term: '福田保税区2号公变-智能台区终端#009', code: '000000000083', module: 'PCO', mac: '00:11:66:00:00:83' },
+  { id: 'D-07', name: '平洲工业园3号-4号表箱-载波模块#024', term: '平洲工业园3号-智能台区终端#012', code: '012500141902', module: 'STA', mac: '20:25:33:10:00:24' },
+  { id: 'D-08', name: '乌沙社区1号-代理节点#092', term: '乌沙社区1号-智能台区终端#018', code: '000000000092', module: 'PCO', mac: '00:11:88:00:00:92' },
+  { id: 'D-09', name: '科城F18-7号表箱-载波模块#033', term: '科城F18-智能台区终端#032', code: '012500145118', module: 'STA', mac: '20:25:10:10:00:33' },
+  { id: 'D-10', name: '桂城F21-代理节点#071', term: '桂城F21-智能台区终端#026', code: '000000000071', module: 'PCO', mac: '00:12:22:00:00:71' },
+  { id: 'D-11', name: '长安F09-2号表箱-载波模块#009', term: '长安F09-智能台区终端#044', code: '012500145377', module: 'STA', mac: '20:25:44:10:00:09' },
+  { id: 'D-12', name: '情侣路2号箱变-3号表箱-载波模块#012', term: '情侣路2号箱变-智能台区终端#005', code: '012500144601', module: 'STA', mac: '20:25:55:10:00:12' }
+];
+
+/* 各设备支持的事件类型（演示，非完整可配置范围） */
+const EVENTS = {};
+DEVICES.forEach((d, i) => {
+  const base = d.module === 'PCO'
+    ? ['节点离线', '链路中断', '设备异常', '相序不对']
+    : ['停电', '复电', '设备异常'];
+  EVENTS[d.id] = base.map((n, j) => ({ n, on: (i + j) % 3 !== 0 }));
+});
+
+/* 五组公用 SPLC 载波频段，重叠不合并 */
+let BANDS = [
+  { id: 1, from: 1.953, to: 11.96, cco: '00:11:11:00:00:60' },
+  { id: 2, from: 2.441, to: 5.615, cco: '00:11:22:00:00:41' },
+  { id: 3, from: 0.781, to: 2.930, cco: '00:11:44:00:00:88' },
+  { id: 4, from: 0.781, to: 11.963, cco: null },
+  { id: 5, from: 0.781, to: 5.615, cco: null }
+];
+const fmtBand = b => b.from.toFixed(3).replace(/0+$/, '').replace(/\.$/, '') + '～' + b.to.toFixed(3).replace(/0+$/, '').replace(/\.$/, '');
+
+/* ---------------- 各页签状态 ---------------- */
+const PAGE = 10;
+const S = {
+  reset: { terms: [], log: [], pg: 1, rg: 1 },
+  offline: { devs: [], log: [], pg: 1, rg: 1 },
+  event: { dev: null, draft: {}, log: [] },
+  spectrum: { log: [] }
+};
+
+const termOf = id => TERMS.filter(t => t.id === id)[0];
+const devOf = id => DEVICES.filter(d => d.id === id)[0];
+
+/* ---------------- 渲染 ---------------- */
+function render() {
+  content.innerHTML = `
+  <div class="panel" style="padding-bottom:12px">
+    <div class="dc-tabs" id="dcTabs">
+      ${TABS.map(t => `<button data-tab="${t.key}" class="${tab === t.key ? 'on' : ''}">${t.label}</button>`).join('')}
+    </div>
+  </div>
+  <div id="tabBody">${bodyHtml()}</div>`;
+
+  content.querySelectorAll('#dcTabs button').forEach(b => b.onclick = () => { tab = b.dataset.tab; render(); });
+  bindTab();
+  if (tab === 'spectrum') drawSpectrum();
+}
+
+function bodyHtml() {
+  if (tab === 'reset') return resetHtml();
+  if (tab === 'offline') return offlineHtml();
+  if (tab === 'event') return eventHtml();
+  return spectrumHtml();
+}
+
+function mountPager(sel, total, page, size, onGo) {
+  const box = content.querySelector(sel);
+  if (!box) return;
+  box.innerHTML = '';
+  box.appendChild(P.pager(total, page, size, onGo, [10, 20, 50]));
+}
+
+/* ---------------- 1. 设备复位配置 ---------------- */
+function resetHtml() {
+  const rows = S.reset.terms.map(id => { const t = termOf(id); return { term: t, cco: t.ccos[0] }; });
+  const pageRows = rows.slice((S.reset.pg - 1) * PAGE, S.reset.pg * PAGE);
+  const logPage = S.reset.log.slice((S.reset.rg - 1) * PAGE, S.reset.rg * PAGE);
+
+  return `
+  <div class="panel" style="margin-top:12px">
+    <div class="toolbar">
+      <div class="field"><label>台区终端</label>
+        <span class="dc-pick" id="rsPickTerm">${S.reset.terms.length ? '已选 <span class="n">' + S.reset.terms.length + '</span> 项' : '<span class="ph">请选择台区终端</span>'}<span style="color:#c0c4cc;margin-left:2px">&#9662;</span></span>
+      </div>
+      <span style="margin-left:auto"></span>
+      <button class="btn btn-primary" id="rsRun" ${S.reset.terms.length ? '' : 'disabled style="opacity:.5;cursor:not-allowed"'}>下发复位指令</button>
+    </div>
+    <div class="hint mt8">复位目标支持多选，每个台区终端仅有一个 CCO；系统依据设备类型与复位参数规则判断指令安全性，判断通过后下发，页面不设人工二次确认。</div>
+  </div>
+
+  <div class="panel" style="margin-top:12px">
+    <div class="panel-head">复位目标<span class="sub">已选 ${rows.length} 个台区终端，每个终端对应 1 个 CCO</span></div>
+    <div class="table-wrap">
+      <table class="tb tb-fixed">
+        <thead><tr>
+          <th style="width:56px">序号</th><th style="width:260px">台区终端</th>
+          <th style="width:150px">物联标识码</th><th style="width:130px">设备类型</th>
+          <th style="width:180px">CCO MAC 地址</th><th>模块类型</th>
+        </tr></thead>
+        <tbody>
+          ${pageRows.length ? pageRows.map((r, i) => `<tr>
+            <td class="col-idx">${(S.reset.pg - 1) * PAGE + i + 1}</td>
+            <td><div class="ellip" title="${P.esc(r.term.name)}">${P.esc(r.term.name)}</div></td>
+            <td class="mono">${r.term.code}</td>
+            <td>${r.term.type}</td>
+            <td class="mono">${r.cco.mac}</td>
+            <td>${r.cco.module}</td>
+          </tr>`).join('') : '<tr><td colspan="6" class="empty">请选择台区终端</td></tr>'}
+        </tbody>
+      </table>
+    </div>
+    <div id="rsPager"></div>
+  </div>
+
+  <div class="panel" style="margin-top:12px">
+    <div class="panel-head">配置结果<span class="sub">本次设备配置结果与 CCO 复位状态</span></div>
+    <div class="table-wrap">
+      <table class="tb tb-fixed">
+        <thead><tr>
+          <th style="width:140px">时间</th><th style="width:250px">台区终端</th>
+          <th style="width:170px">目标 CCO</th><th style="width:92px">配置结果</th>
+          <th style="width:92px">复位状态</th><th>说明</th>
+        </tr></thead>
+        <tbody>
+          ${logPage.length ? logPage.map(r => `<tr>
+            <td class="nowrap">${r.time}</td>
+            <td><div class="ellip" title="${P.esc(r.term)}">${P.esc(r.term)}</div></td>
+            <td class="mono">${r.mac}</td>
+            <td>${r.ok ? '<span class="tag tag-eliminate">已下发</span>' : '<span class="tag tag-critical">未下发</span>'}</td>
+            <td>${r.ok ? '<span class="tag tag-blue">已复位</span>' : '<span class="tag tag-gray">未复位</span>'}</td>
+            <td><div class="clamp2" title="${P.esc(r.msg)}">${P.esc(r.msg)}</div></td>
+          </tr>`).join('') : '<tr><td colspan="6" class="empty">暂无配置记录</td></tr>'}
+        </tbody>
+      </table>
+    </div>
+    <div id="rsLogPager"></div>
+    <div class="hint mt8">CCO 复位后，其下级 STA、PCO 等节点自动断连并重新组网；下级节点状态不在本页展示。</div>
+  </div>`;
+}
+
+/* ---------------- 2. 离线开关配置 ---------------- */
+function offlineHtml() {
+  const rows = S.offline.devs.map(devOf);
+  const pageRows = rows.slice((S.offline.pg - 1) * PAGE, S.offline.pg * PAGE);
+  const logPage = S.offline.log.slice((S.offline.rg - 1) * PAGE, S.offline.rg * PAGE);
+
+  return `
+  <div class="panel" style="margin-top:12px">
+    <div class="toolbar">
+      <div class="field"><label>目标设备</label>
+        <span class="dc-pick" id="ofPickDev">${S.offline.devs.length ? '已选 <span class="n">' + S.offline.devs.length + '</span> 项' : '<span class="ph">请选择设备</span>'}<span style="color:#c0c4cc;margin-left:2px">&#9662;</span></span>
+      </div>
+      <span style="margin-left:auto"></span>
+      <button class="btn btn-primary" id="ofRun" ${S.offline.devs.length ? '' : 'disabled style="opacity:.5;cursor:not-allowed"'}>下发离线指令</button>
+    </div>
+    <div class="hint mt8">离线目标支持多选；系统依据离线指令参数判断安全性，判断通过后下发。</div>
+  </div>
+
+  <div class="panel" style="margin-top:12px">
+    <div class="panel-head">离线目标设备<span class="sub">已选 ${rows.length} 个设备</span></div>
+    <div class="table-wrap">
+      <table class="tb tb-fixed">
+        <thead><tr>
+          <th style="width:56px">序号</th><th style="width:300px">设备名称</th>
+          <th style="width:260px">所属台区</th><th style="width:150px">物联标识码</th>
+          <th style="width:90px">模块类型</th><th>MAC 地址</th>
+        </tr></thead>
+        <tbody>
+          ${pageRows.length ? pageRows.map((d, i) => `<tr>
+            <td class="col-idx">${(S.offline.pg - 1) * PAGE + i + 1}</td>
+            <td><div class="ellip" title="${P.esc(d.name)}">${P.esc(d.name)}</div></td>
+            <td><div class="ellip" title="${P.esc(d.term)}">${P.esc(d.term)}</div></td>
+            <td class="mono">${d.code}</td>
+            <td>${d.module}</td>
+            <td class="mono">${d.mac}</td>
+          </tr>`).join('') : '<tr><td colspan="6" class="empty">请选择目标设备</td></tr>'}
+        </tbody>
+      </table>
+    </div>
+    <div id="ofPager"></div>
+  </div>
+
+  <div class="panel" style="margin-top:12px">
+    <div class="panel-head">执行结果<span class="sub">指令配置结果与设备离线状态分别呈现</span></div>
+    <div class="table-wrap">
+      <table class="tb tb-fixed">
+        <thead><tr>
+          <th style="width:140px">时间</th><th style="width:300px">目标设备</th>
+          <th style="width:92px">配置结果</th><th style="width:92px">离线状态</th><th>说明</th>
+        </tr></thead>
+        <tbody>
+          ${logPage.length ? logPage.map(r => `<tr>
+            <td class="nowrap">${r.time}</td>
+            <td class="mono">${r.mac}</td>
+            <td>${r.ok ? '<span class="tag tag-eliminate">已下发</span>' : '<span class="tag tag-critical">未下发</span>'}</td>
+            <td>${r.ok ? '<span class="tag tag-critical">离线</span>' : '<span class="tag tag-eliminate">在线</span>'}</td>
+            <td><div class="clamp2" title="${P.esc(r.msg)}">${P.esc(r.msg)}</div></td>
+          </tr>`).join('') : '<tr><td colspan="5" class="empty">暂无配置记录</td></tr>'}
+        </tbody>
+      </table>
+    </div>
+    <div id="ofLogPager"></div>
+    <div class="hint mt8">指令已下发不等于设备已离线：配置结果记录指令下发情况，离线状态取设备执行后的连接状态。</div>
+  </div>`;
+}
+
+/* ---------------- 3. 事件上报开关配置 ---------------- */
+function eventHtml() {
+  const d = S.event.dev;
+  const list = d ? EVENTS[d.id] : [];
+  const draft = S.event.draft;
+
+  return `
+  <div class="panel" style="margin-top:12px">
+    <div class="toolbar">
+      <div class="field"><label>目标设备</label>
+        <select class="select" id="evDev" style="min-width:360px">
+          <option value="">请选择设备</option>
+          ${DEVICES.map(x => `<option value="${x.id}" ${d && d.id === x.id ? 'selected' : ''}>${x.name}</option>`).join('')}
+        </select>
+      </div>
+    </div>
+    ${d ? `<div class="dc-hlist mt12">
+      <div class="it"><span class="k">设备名称</span><span class="v">${P.esc(d.name)}</span></div>
+      <div class="it"><span class="k">所属台区</span><span class="v">${P.esc(d.term)}</span></div>
+      <div class="it"><span class="k">设备物联标识码</span><span class="v mono">${d.code}</span></div>
+      <div class="it"><span class="k">模块类型</span><span class="v">${d.module}</span></div>
+      <div class="it"><span class="k">MAC 地址</span><span class="v mono">${d.mac}</span></div>
+    </div>` : `<div class="hint mt12">选择设备后展示设备与所属台区信息，并列出该设备支持的事件类型。</div>`}
+  </div>
+
+  ${d ? `<div class="panel" style="margin-top:12px">
+    <div class="panel-head">事件上报开关<span class="sub">按所选设备支持的事件类型逐项设置</span></div>
+    <div class="table-wrap">
+      <table class="tb tb-fixed">
+        <thead><tr>
+          <th style="width:64px">序号</th><th style="width:300px">事件类型</th>
+          <th style="width:220px">上报开关</th><th>说明</th>
+        </tr></thead>
+        <tbody>
+          ${list.map((e, i) => {
+            const on = draft[i] === undefined ? e.on : draft[i];
+            return `<tr>
+              <td class="col-idx">${i + 1}</td>
+              <td>${P.esc(e.n)}</td>
+              <td><span class="switch ${on ? 'on' : ''}" data-ev="${i}"><i></i>${on ? '开启' : '关闭'}</span></td>
+              <td class="muted" style="font-size:11px">${on ? '开启后该类型事件上报至平台' : '关闭后该类型事件不再上报'}</td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>
+    <div class="toolbar mt12">
+      <span style="margin-left:auto"></span>
+      <button class="btn btn-primary" id="evRun">提交配置</button>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-top:12px">
+    <div class="panel-head">配置结果<span class="sub">按设备与事件类型展示配置结果及上报开关状态</span></div>
+    <div class="table-wrap">
+      <table class="tb tb-fixed">
+        <thead><tr>
+          <th style="width:150px">时间</th><th style="width:180px">目标设备</th>
+          <th style="width:160px">事件类型</th><th style="width:96px">开关设置</th>
+          <th style="width:140px">配置结果</th><th>上报开关状态</th>
+        </tr></thead>
+        <tbody>
+          ${S.event.log.length ? S.event.log.map(r => `<tr>
+            <td class="nowrap">${r.time}</td>
+            <td class="mono">${r.mac}</td>
+            <td>${P.esc(r.ev)}</td>
+            <td>${r.on ? '开启' : '关闭'}</td>
+            <td>${r.ok ? '<span class="tag tag-eliminate">已执行</span>' : '<span class="tag tag-critical">未执行</span>'}</td>
+            <td>${r.on ? '<span class="tag tag-blue">开启</span>' : '<span class="tag tag-gray">关闭</span>'}</td>
+          </tr>`).join('') : '<tr><td colspan="6" class="empty">暂无配置记录</td></tr>'}
+        </tbody>
+      </table>
+    </div>
+  </div>` : ''}`;
+}
+
+/* ---------------- 4. 频谱管理 ---------------- */
+function spectrumHtml() {
+  const used = BANDS.filter(b => b.cco).length;
+  const free = BANDS.length - used;
+
+  return `
+  <div class="panel" style="margin-top:12px">
+    <div class="panel-head">频段占用<span class="sub">五组公用 SPLC 载波频段分别展示，重叠范围不合并</span>
+      <span class="spacer"></span>
+      <span class="tag tag-critical">占用 ${used}</span>
+      <span class="tag tag-eliminate">空闲 ${free}</span>
+    </div>
+    <div class="dc-chart" id="spChart"></div>
+    <div class="grid2 mt12" style="grid-template-columns:repeat(5,minmax(0,1fr));gap:10px">
+      ${BANDS.map(b => `<div class="dc-band ${b.cco ? 'on' : 'free'}">
+        <div class="r">频段 ${b.id}　${fmtBand(b)}<span style="font-size:11px;color:#909399"> MHz</span></div>
+        <div class="m">
+          状态：${b.cco ? '<span class="tag tag-critical">占用</span>' : '<span class="tag tag-eliminate">空闲</span>'}<br>
+          使用 CCO：${b.cco ? '<span class="mono">' + b.cco + '</span>' : '—'}
+        </div>
+      </div>`).join('')}
+    </div>
+  </div>
+
+  <div class="panel" style="margin-top:12px">
+    <div class="panel-head">频段分配<span class="sub">自动分配由系统按分配策略确定需调整的 CCO 与空闲目标频段；手动分配由用户选择</span></div>
+    <div class="toolbar">
+      <div class="dc-pick" style="cursor:default;color:#606266">分配策略：调整重叠比例最高的占用频段内 CCO，分配至与其余占用频段重叠最小的空闲频段</div>
+      <span style="margin-left:auto"></span>
+      <button class="btn" id="spAuto">自动分配</button>
+      <button class="btn btn-primary" id="spManual">手动分配</button>
+    </div>
+    <div class="hint mt8">分配仅调整 CCO 的运行频段与频段占用，不改变频段范围本身。</div>
+  </div>
+
+  <div class="panel" style="margin-top:12px">
+    <div class="panel-head">分配结果<span class="sub">频谱配置列表与调整后的占用分布</span></div>
+    <div class="table-wrap">
+      <table class="tb tb-fixed">
+        <thead><tr>
+          <th style="width:150px">时间</th><th style="width:190px">CCO</th>
+          <th style="width:190px">原运行频段</th><th style="width:190px">分配后频段</th>
+          <th style="width:120px">分配方式</th><th>说明</th>
+        </tr></thead>
+        <tbody>
+          ${S.spectrum.log.length ? S.spectrum.log.map(r => `<tr>
+            <td class="nowrap">${r.time}</td>
+            <td class="mono">${r.cco}</td>
+            <td>${r.from}</td>
+            <td>${r.to}</td>
+            <td>${r.way === '自动分配' ? '<span class="tag tag-blue">自动分配</span>' : '<span class="tag tag-major">手动分配</span>'}</td>
+            <td><div class="clamp2" title="${P.esc(r.msg)}">${P.esc(r.msg)}</div></td>
+          </tr>`).join('') : '<tr><td colspan="6" class="empty">暂无分配记录</td></tr>'}
+        </tbody>
+      </table>
+    </div>
+  </div>`;
+}
+
+/* ---------------- 多选弹窗 ---------------- */
+function pickMulti(cfg) {
+  let sel = cfg.selected.slice(), page = 1, kw = '';
+  const wrap = P.openDialog({
+    title: cfg.title, width: 880,
+    footer: '<button class="btn" data-close>取消</button><button class="btn btn-primary" data-ok>确定</button>',
+    onOk: () => { cfg.onOk(sel); },
+    body: `<div class="toolbar" style="margin-bottom:10px">
+        <input class="input" id="pmSearch" placeholder="${cfg.placeholder}" style="flex:1 1 320px;min-width:0">
+        <span class="hint" id="pmCount"></span>
+      </div>
+      <div class="table-wrap" style="max-height:300px">
+        <table class="tb tb-fixed">
+          <thead><tr><th style="width:44px"><input type="checkbox" id="pmAll"></th>
+            ${cfg.head.map(h => `<th${h.w ? ' style="width:' + h.w + 'px"' : ''}>${h.t}</th>`).join('')}</tr></thead>
+          <tbody id="pmBody"></tbody>
+        </table>
+      </div>
+      <div id="pmPager"></div>`
+  });
+
+  const body = wrap.querySelector('#pmBody');
+  const pagerBox = wrap.querySelector('#pmPager');
+  const countEl = wrap.querySelector('#pmCount');
+  const allEl = wrap.querySelector('#pmAll');
+
+  const listOf = () => cfg.rows.filter(r => !kw || r.cells.join(' ').indexOf(kw) > -1);
+
+  function draw() {
+    const list = listOf();
+    const pageList = list.slice((page - 1) * PAGE, page * PAGE);
+    body.innerHTML = pageList.length ? pageList.map(r => `<tr data-id="${r.id}" style="cursor:pointer">
+      <td><input type="checkbox" ${sel.indexOf(r.id) > -1 ? 'checked' : ''}></td>
+      ${r.cells.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')
+      : `<tr><td colspan="${cfg.head.length + 1}" class="empty">没有匹配的记录</td></tr>`;
+
+    body.querySelectorAll('tr[data-id]').forEach(tr => {
+      const cb = tr.querySelector('input');
+      const toggle = v => {
+        const id = tr.dataset.id, i = sel.indexOf(id);
+        if (v && i < 0) sel.push(id);
+        if (!v && i > -1) sel.splice(i, 1);
+        countEl.textContent = '已选 ' + sel.length + ' 项 / 共 ' + list.length + ' 条';
+      };
+      tr.onclick = e => { if (e.target !== cb) { cb.checked = !cb.checked; toggle(cb.checked); } };
+      cb.onchange = () => toggle(cb.checked);
+    });
+
+    pagerBox.innerHTML = '';
+    pagerBox.appendChild(P.pager(list.length, page, PAGE, p => { page = p; draw(); }, [10, 20, 50]));
+    countEl.textContent = '已选 ' + sel.length + ' 项 / 共 ' + list.length + ' 条';
+    allEl.checked = pageList.length > 0 && pageList.every(r => sel.indexOf(r.id) > -1);
+  }
+
+  allEl.onchange = () => {
+    const pageList = listOf().slice((page - 1) * PAGE, page * PAGE);
+    pageList.forEach(r => {
+      const i = sel.indexOf(r.id);
+      if (allEl.checked && i < 0) sel.push(r.id);
+      if (!allEl.checked && i > -1) sel.splice(i, 1);
+    });
+    draw();
+  };
+  wrap.querySelector('#pmSearch').oninput = e => { kw = e.target.value.trim(); page = 1; draw(); };
+  draw();
+}
+
+/* ---------------- 交互绑定 ---------------- */
+function bindTab() {
+  if (tab === 'reset') {
+    content.querySelector('#rsPickTerm').onclick = () => pickMulti({
+      title: '选择台区终端', placeholder: '输入台区终端名称或物联标识码',
+      head: [{ t: '台区终端名称' }, { t: '物联标识码', w: 140 }, { t: '设备类型', w: 120 }],
+      rows: TERMS.map(t => ({ id: t.id, cells: [P.esc(t.name), '<span class="mono">' + t.code + '</span>', t.type] })),
+      selected: S.reset.terms,
+      onOk: sel => { S.reset.terms = sel; S.reset.pg = 1; render(); }
+    });
+
+    mountPager('#rsPager', S.reset.terms.length, S.reset.pg, PAGE, p => { S.reset.pg = p; render(); });
+    mountPager('#rsLogPager', S.reset.log.length, S.reset.rg, PAGE, p => { S.reset.rg = p; render(); });
+    const btn = content.querySelector('#rsRun');
+    if (btn) btn.onclick = runReset;
+  }
+
+  if (tab === 'offline') {
+    content.querySelector('#ofPickDev').onclick = () => pickMulti({
+      title: '选择目标设备', placeholder: '输入设备名称、所属台区或标识码',
+      head: [{ t: '设备名称' }, { t: '所属台区', w: 230 }, { t: '物联标识码', w: 140 }, { t: '模块类型', w: 90 }],
+      rows: DEVICES.map(d => ({ id: d.id, cells: [P.esc(d.name), P.esc(d.term), '<span class="mono">' + d.code + '</span>', d.module] })),
+      selected: S.offline.devs,
+      onOk: sel => { S.offline.devs = sel; S.offline.pg = 1; render(); }
+    });
+
+    mountPager('#ofPager', S.offline.devs.length, S.offline.pg, PAGE, p => { S.offline.pg = p; render(); });
+    mountPager('#ofLogPager', S.offline.log.length, S.offline.rg, PAGE, p => { S.offline.rg = p; render(); });
+    const btn = content.querySelector('#ofRun');
+    if (btn) btn.onclick = runOffline;
+  }
+
+  if (tab === 'event') {
+    const sel = content.querySelector('#evDev');
+    sel.onchange = () => {
+      S.event.dev = devOf(sel.value) || null;
+      S.event.draft = {}; render();
+    };
+    content.querySelectorAll('[data-ev]').forEach(el => {
+      el.onclick = () => {
+        const i = +el.dataset.ev;
+        const cur = S.event.draft[i] === undefined ? EVENTS[S.event.dev.id][i].on : S.event.draft[i];
+        S.event.draft[i] = !cur;
+        render();
+      };
+    });
+    const btn = content.querySelector('#evRun');
+    if (btn) btn.onclick = runEvent;
+  }
+
+  if (tab === 'spectrum') {
+    content.querySelector('#spAuto').onclick = runAuto;
+    content.querySelector('#spManual').onclick = openManual;
+  }
+}
+
+const nowStr = () => {
+  const d = new Date(), p = n => String(n).padStart(2, '0');
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+};
+
+/* 复位：批量执行，安全判断逐条进行 */
+function runReset() {
+  const time = nowStr();
+  let okCnt = 0;
+  S.reset.terms.forEach(id => {
+    const t = termOf(id), cco = t.ccos[0];
+    const ok = cco.module !== 'HPLC-V1';
+    if (ok) okCnt++;
+    S.reset.log.unshift({
+      time, term: t.name, mac: cco.mac, ok,
+      msg: ok ? '设备类型与复位参数规则校验通过，复位指令已下发至 CCO'
+              : '模块类型 ' + cco.module + ' 不在复位参数规则支持范围内，安全判断未通过，指令停止下发'
+    });
+  });
+  S.reset.rg = 1;
+  render();
+  P.toast('已处理 ' + S.reset.terms.length + ' 个台区终端，成功 ' + okCnt + ' 个', okCnt === S.reset.terms.length ? 'ok' : 'warn');
+}
+
+function runOffline() {
+  const time = nowStr();
+  S.offline.devs.forEach(id => {
+    const d = devOf(id);
+    S.offline.log.unshift({ time, mac: d.mac, ok: true, msg: '离线指令参数校验通过，指令已下发至设备' });
+  });
+  S.offline.rg = 1;
+  render();
+  P.toast('已向 ' + S.offline.devs.length + ' 个设备下发离线指令');
+}
+
+function runEvent() {
+  const d = S.event.dev, time = nowStr();
+  const keys = Object.keys(S.event.draft);
+  if (!keys.length) { P.toast('开关设置未变化', 'warn'); return; }
+  keys.forEach(k => {
+    const i = +k, on = S.event.draft[i];
+    S.event.log.unshift({ time, mac: d.mac, ev: EVENTS[d.id][i].n, on, ok: true });
+    EVENTS[d.id][i].on = on;
+  });
+  S.event.draft = {};
+  render();
+  P.toast('已提交 ' + keys.length + ' 项事件上报开关配置');
+}
+
+/* 频谱：自动分配 */
+function runAuto() {
+  const used = BANDS.filter(b => b.cco);
+  const freeBands = BANDS.filter(b => !b.cco);
+  if (!freeBands.length) { P.toast('当前无空闲频段，无法自动分配', 'warn'); return; }
+  const overlap = (a, b) => Math.max(0, Math.min(a.to, b.to) - Math.max(a.from, b.from));
+  const score = b => used.filter(o => o.id !== b.id).reduce((a, o) => a + overlap(b, o), 0) / (b.to - b.from);
+  const target = used.slice().sort((a, b) => score(b) - score(a))[0];
+  const rest = used.filter(b => b.id !== target.id);
+  const dest = freeBands.slice().sort((a, b) =>
+    rest.reduce((x, o) => x + overlap(a, o), 0) - rest.reduce((x, o) => x + overlap(b, o), 0))[0];
+  const from = fmtBand(target), to = fmtBand(dest), cco = target.cco;
+  dest.cco = cco; target.cco = null;
+  S.spectrum.log.unshift({ time: nowStr(), cco, from, to, way: '自动分配', msg: '按分配策略将该 CCO 调整至空闲频段，原频段释放为空闲' });
+  render();
+  P.toast('已自动分配：' + cco + ' 调整至频段 ' + dest.id);
+}
+
+/* 频谱：手动分配 */
+function openManual() {
+  const used = BANDS.filter(b => b.cco);
+  const freeBands = BANDS.filter(b => !b.cco);
+  if (!used.length || !freeBands.length) { P.toast('当前无可调整的 CCO 或空闲频段', 'warn'); return; }
+
+  const wrap = P.openDialog({
+    title: '手动分配频段', width: 620,
+    body: `
+      <div class="hint" style="margin-bottom:10px">先查看各频段使用的 CCO，再选择需调整的 CCO 与空闲目标频段。</div>
+      <div class="table-wrap" style="max-height:230px">
+        <table class="tb tb-fixed">
+          <thead><tr><th style="width:56px"></th><th style="width:64px">频段</th><th style="width:170px">频段范围</th><th>使用 CCO</th></tr></thead>
+          <tbody>
+            ${used.map(b => `<tr data-cco="${b.cco}" style="cursor:pointer">
+              <td><input type="radio" name="spCco" value="${b.cco}"></td>
+              <td>频段 ${b.id}</td>
+              <td>${fmtBand(b)}</td>
+              <td class="mono">${b.cco}</td>
+            </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+      <div class="field mt16"><label style="flex:0 0 96px">目标频段</label>
+        <select class="select" id="spDest" style="flex:1">
+          ${freeBands.map(b => `<option value="${b.id}">频段 ${b.id}　${fmtBand(b)}（空闲）</option>`).join('')}
+        </select>
+      </div>`,
+    footer: '<button class="btn" data-close>取消</button><button class="btn btn-primary" data-ok>确认分配</button>',
+    onOk: () => {
+      const radio = wrap.querySelector('input[name=spCco]:checked');
+      if (!radio) { P.toast('请选择需调整的 CCO', 'warn'); return false; }
+      const cco = radio.value;
+      const destId = +wrap.querySelector('#spDest').value;
+      const src = BANDS.filter(b => b.cco === cco)[0];
+      const dest = BANDS.filter(b => b.id === destId)[0];
+      const from = fmtBand(src), to = fmtBand(dest);
+      dest.cco = cco; src.cco = null;
+      S.spectrum.log.unshift({ time: nowStr(), cco, from, to, way: '手动分配', msg: '按用户选择的 CCO 与空闲目标频段调整，原频段释放为空闲' });
+      render();
+      P.toast('已手动分配：' + cco + ' 调整至频段 ' + dest.id);
+    }
+  });
+
+  wrap.querySelectorAll('tr[data-cco]').forEach(tr => {
+    tr.onclick = () => {
+      wrap.querySelectorAll('input[name=spCco]').forEach(r => { r.checked = r.value === tr.dataset.cco; });
+    };
+  });
+}
+
+/* 频段占用状态图：文字 + 颜色双表达 */
+function drawSpectrum() {
+  const host = content.querySelector('#spChart');
+  if (!host) return;
+  const W = Math.max(680, Math.round(host.clientWidth));
+  const rowH = 40, top = 16, bottom = 30;
+  const H = top + BANDS.length * rowH + bottom;
+  const leftW = 150, rightW = 180;
+  const trackW = W - leftW - rightW;
+  const x0 = 0.5, x1 = 12.5;
+  const X = v => leftW + (v - x0) / (x1 - x0) * trackW;
+
+  let g = '';
+  [1, 3, 5, 7, 9, 11, 12.5].forEach(v => {
+    const x = X(v);
+    g += '<line x1="' + x + '" y1="' + top + '" x2="' + x + '" y2="' + (top + BANDS.length * rowH) + '" stroke="#f0f2f5" stroke-width="1"/>';
+    g += '<text x="' + x + '" y="' + (H - 10) + '" text-anchor="middle" font-size="10" fill="#909399">' + v + '</text>';
+  });
+  g += '<text x="' + (leftW + trackW + 6) + '" y="' + (H - 10) + '" font-size="10" fill="#909399">MHz</text>';
+
+  BANDS.forEach((b, i) => {
+    const y = top + i * rowH + 6, h = 26;
+    const on = !!b.cco;
+    const bx = X(b.from), bw = Math.max(60, X(b.to) - X(b.from));
+    g += '<text x="8" y="' + (y + 11) + '" font-size="12" fill="#303133">频段 ' + b.id + '</text>';
+    g += '<text x="8" y="' + (y + 24) + '" font-size="10" fill="#909399">' + fmtBand(b) + '</text>';
+    g += '<rect x="' + bx + '" y="' + y + '" width="' + bw + '" height="' + h + '" rx="4" fill="' + (on ? '#fff1f0' : '#f6ffed') + '" stroke="' + (on ? '#f56c6c' : '#b7eb8f') + '" stroke-width="1"/>';
+    g += '<text x="' + (bx + 10) + '" y="' + (y + 17) + '" font-size="11" fill="' + (on ? '#cf1322' : '#389e0d') + '">' + (on ? '占用' : '空闲') + '</text>';
+    g += '<text x="' + (leftW + trackW + 10) + '" y="' + (y + 17) + '" font-size="10.5" font-family="ui-monospace,Consolas,monospace" fill="' + (on ? '#303133' : '#c0c4cc') + '">' + (b.cco || '—') + '</text>';
+  });
+
+  host.innerHTML = '<div class="dc-legend"><span><i style="background:#fff1f0;border:1px solid #f56c6c"></i>占用</span>'
+    + '<span><i style="background:#f6ffed;border:1px solid #b7eb8f"></i>空闲</span>'
+    + '<span style="color:#909399">横轴为频率，频段条按各自范围绘制，重叠范围不合并</span></div>'
+    + '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" height="' + H + '">' + g + '</svg>';
+}
+
+let rzTimer = null;
+window.addEventListener('resize', () => {
+  clearTimeout(rzTimer);
+  rzTimer = setTimeout(() => { if (tab === 'spectrum') drawSpectrum(); }, 150);
+});
+
+render();
+</script>
+</body>
+</html>

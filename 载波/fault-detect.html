@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="UTF-8"><title>节点长期离线 - SPLC载波通信网络管理系统</title></head>
+<body>
+<script>
+  const query = new URLSearchParams(location.search);
+  query.set('type','offline');
+  query.set('view','records');
+  location.replace('patrol.html?' + query);
+</script>
+<a href="patrol.html?type=offline&amp;view=records">进入检测管理</a>
+</body>
+</html>

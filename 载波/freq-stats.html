@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>故障频率统计 - SPLC载波通信网络管理系统</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app"></div>
+<script src="app.js"></script>
+<script>
+const content = P.renderShell({
+  top: 'alarm', sub: '故障频率统计',
+  tabs: [{ label: '首页' }, { label: '故障频率统计', on: true }]
+});
+
+/* 统计基准：统计周期内的告警记录条数（故障次数） */
+const BASE = {
+  '故障类型': [
+    { label: '节点离线', value: 1258 },
+    { label: '链路中断', value: 486 },
+    { label: '停电', value: 312 },
+    { label: '复电', value: 268 },
+    { label: '设备异常', value: 231 },
+    { label: '相序不对', value: 96 }
+  ],
+  '设备类型': [
+    { label: '载波模块（STA）', value: 1420 },
+    { label: '智能台区终端', value: 612 },
+    { label: '代理节点（PCO）', value: 341 },
+    { label: '集中器（CCO）', value: 178 },
+    { label: '智能电表', value: 100 }
+  ],
+  '所属单位': [
+    { label: '广州***电局', value: 1420 },
+    { label: '深圳***电局', value: 612 },
+    { label: '佛山***电局', value: 341 },
+    { label: '东莞***电局', value: 150 },
+    { label: '珠海***电局', value: 128 }
+  ]
+};
+
+const PERIOD = { '日': 1, '周': 6.4, '月': 27.3 };
+const HOT = 400;   // 高频判定阈值（频率统计规则）
+
+let period = '日', dim = '故障类型';
+
+function scaled(key) {
+  const f = PERIOD[period];
+  return BASE[key].map(x => ({ label: x.label, value: Math.round(x.value * f) }));
+}
+
+const num = n => n.toLocaleString('en-US');
+const pct = (a, b) => b ? (a / b * 100).toFixed(2) + '%' : '—';
+
+function render() {
+  const rows = scaled(dim);
+  const total = rows.reduce((a, b) => a + b.value, 0);
+  const sorted = rows.slice().sort((a, b) => b.value - a.value);
+  const typeRows = scaled('故障类型').slice().sort((a, b) => b.value - a.value);
+  const unitRows = scaled('所属单位').slice().sort((a, b) => b.value - a.value);
+  const hotTypes = typeRows.filter(t => t.value >= HOT);
+  const maxUnit = unitRows[0];
+  const showHot = dim === '故障类型';
+  const chartItems = sorted.map(s2 => ({ label: s2.label, value: s2.value, color: (showHot && s2.value >= HOT) ? '#f56c6c' : '#9db8fd' }));
+
+  content.innerHTML = `
+  <div class="panel">
+    <div class="toolbar">
+      <div class="field"><label>统计周期</label>
+        <div class="seg" id="segPeriod">${['日', '周', '月'].map(p => `<button data-p="${p}" class="${period === p ? 'on' : ''}">按${p}</button>`).join('')}</div>
+      </div>
+      <div class="field"><label>统计维度</label>
+        <select class="select" id="fDim" style="min-width:130px">${['故障类型', '设备类型', '所属单位'].map(d => `<option ${dim === d ? 'selected' : ''}>${d}</option>`).join('')}</select>
+      </div>
+      <div class="field"><label>统计区间</label>
+        <input class="input" type="date" value="2026-10-22" style="min-width:148px"><span class="muted">至</span>
+        <input class="input" type="date" value="2026-10-28" style="min-width:148px">
+      </div>
+      <button class="btn btn-primary" id="btnQuery">查询</button>
+      <button class="btn" id="btnReset">重置</button>
+      <span style="margin-left:auto"></span>
+      <button class="btn" id="btnExport">导出统计报表</button>
+    </div>
+    <div class="hint mt8">统计对象为统计周期内的告警记录；区域维度按告警记录中的所属单位归集；故障次数达到高频判定阈值 ${HOT} 条判为高频。</div>
+  </div>
+
+  <div class="stats" style="margin-top:12px">
+    <div class="stat"><div class="t">故障次数合计</div><div class="n">${num(total)}<small>条</small></div><div class="s">按${period}统计，维度：${dim}</div></div>
+    <div class="stat"><div class="t">高频故障类型</div><div class="n">${hotTypes.length}<small>类</small></div><div class="s">故障次数 ≥ ${HOT} 条</div></div>
+    <div class="stat"><div class="t">故障高发区域</div><div class="n" style="font-size:18px">${maxUnit.label}</div><div class="s">${num(maxUnit.value)} 条，占 ${pct(maxUnit.value, total)}</div></div>
+    <div class="stat"><div class="t">高频判定阈值</div><div class="n">${HOT}<small>条</small></div><div class="s">取自频率统计规则 R-FQ-013</div></div>
+  </div>
+
+  <div class="panel" style="margin-top:12px">
+    <div class="panel-head">故障次数与高频排行<span class="sub">按${dim}降序排列，条形图与列表并列${showHot ? '；次数 ≥ ' + HOT + ' 条标注为高频' : ''}</span></div>
+    <div class="grid2" style="grid-template-columns:1.12fr 1fr;align-items:stretch;gap:18px">
+      <div data-bar='${JSON.stringify(chartItems)}' style="display:flex;align-items:center"></div>
+      <div class="table-wrap">
+        <table class="tb tb-fixed">
+          <thead><tr>
+            <th style="width:52px">排名</th><th>${dim}取值</th>
+            <th style="width:96px">故障次数</th><th style="width:82px">占比</th>
+            ${showHot ? '<th style="width:84px">高频标识</th>' : ''}
+          </tr></thead>
+          <tbody>
+            ${sorted.map((s2, i) => `<tr>
+              <td class="col-idx">${i + 1}</td>
+              <td>${P.esc(s2.label)}</td>
+              <td style="font-variant-numeric:tabular-nums;color:#1f2329">${num(s2.value)}</td>
+              <td style="font-variant-numeric:tabular-nums">${pct(s2.value, total)}</td>
+              ${showHot ? `<td>${s2.value >= HOT ? '<span class="tag tag-red">高频</span>' : '<span class="muted">—</span>'}</td>` : ''}
+            </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-top:12px">
+    <div class="panel-head">高发区域<span class="sub">区域维度按所属单位归集，按故障次数降序</span></div>
+    <div class="table-wrap">
+      <table class="tb tb-fixed">
+        <thead><tr><th style="width:52px">排名</th><th style="width:230px">所属单位</th><th>分布</th><th style="width:104px">故障次数</th><th style="width:88px">占比</th></tr></thead>
+        <tbody>
+          ${unitRows.map((u, i) => `<tr>
+            <td class="col-idx">${i + 1}</td>
+            <td>${P.esc(u.label)}${i === 0 ? ' <span class="tag tag-major">高发</span>' : ''}</td>
+            <td><span style="display:block;height:8px;background:#f0f2f5;border-radius:4px;overflow:hidden"><span style="display:block;height:100%;width:${(u.value / maxUnit.value * 100).toFixed(1)}%;background:${i === 0 ? '#f56c6c' : '#9db8fd'};border-radius:4px"></span></span></td>
+            <td style="font-variant-numeric:tabular-nums;color:#1f2329">${num(u.value)}</td>
+            <td style="font-variant-numeric:tabular-nums">${pct(u.value, unitRows.reduce((x, y) => x + y.value, 0))}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+    <div class="hint mt8">高发区域按所属单位维度故障次数降序识别，位于排列前列的取值作为高发项。</div>
+  </div>
+`;
+
+  content.querySelectorAll('#segPeriod button').forEach(b => b.onclick = () => { period = b.dataset.p; render(); });
+  content.querySelector('#fDim').onchange = e => { dim = e.target.value; render(); };
+  content.querySelector('#btnQuery').onclick = () => P.toast('统计完成，按' + dim + '共 ' + num(total) + ' 条告警记录');
+  content.querySelector('#btnReset').onclick = () => { period = '日'; dim = '故障类型'; render(); };
+  content.querySelector('#btnExport').onclick = () => P.toast('已生成故障频率统计报表，正在下载…');
+
+  drawCharts();
+}
+
+/* 条形图按容器实际宽度绘制，避免等比缩放造成的左右留白 */
+function drawCharts() {
+  content.querySelectorAll('[data-bar]').forEach(el => {
+    const items = JSON.parse(el.dataset.bar);
+    const w = Math.max(420, Math.round(el.clientWidth));
+    el.innerHTML = P.barChart({ width: w, height: Math.max(150, items.length * 34), items: items, labelWidth: 108 });
+  });
+}
+
+let resizeTimer = null;
+window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(drawCharts, 150); });
+
+render();
+</script>
+</body>
+</html>

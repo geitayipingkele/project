@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>故障分布分析 - SPLC载波通信网络管理系统</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app"></div>
+<script src="app.js"></script>
+<script>
+const content = P.renderShell({
+  top: 'alarm', sub: '故障分布分析',
+  tabs: [{ label: '首页' }, { label: '故障分布分析', on: true }]
+});
+
+/* 统计范围：2026-10-22 至 2026-10-28 的告警记录，共 2651 条 */
+const DIST = {
+  '区域': [
+    { label: '广州***电局', value: 1420 },
+    { label: '深圳***电局', value: 612 },
+    { label: '佛山***电局', value: 341 },
+    { label: '东莞***电局', value: 150 },
+    { label: '珠海***电局', value: 128 }
+  ],
+  '设备类型': [
+    { label: '载波模块（STA）', value: 1420 },
+    { label: '智能台区终端', value: 612 },
+    { label: '代理节点（PCO）', value: 341 },
+    { label: '集中器（CCO）', value: 178 },
+    { label: '智能电表', value: 100 }
+  ],
+  '故障类型': [
+    { label: '节点离线', value: 1258 },
+    { label: '链路中断', value: 486 },
+    { label: '停电', value: 312 },
+    { label: '复电', value: 268 },
+    { label: '设备异常', value: 231 },
+    { label: '相序不对', value: 96 }
+  ]
+};
+
+const TYPE_COLOR = {
+  '节点离线': '#2159fc',
+  '链路中断': '#e6a23c',
+  '停电': '#f56c6c',
+  '复电': '#67c23a',
+  '设备异常': '#874d00',
+  '相序不对': '#909399'
+};
+
+let dim = '区域';
+
+const num = n => n.toLocaleString('en-US');
+const pct = (a, b) => b ? (a / b * 100).toFixed(2) + '%' : '—';
+const sortDesc = a => a.slice().sort((x, y) => y.value - x.value);
+
+function render() {
+  const units = sortDesc(DIST['区域']);
+  const devs = sortDesc(DIST['设备类型']);
+  const types = sortDesc(DIST['故障类型']);
+  const total = units.reduce((a, b) => a + b.value, 0);
+  const rows = sortDesc(DIST[dim]);
+  const dimTotal = rows.reduce((a, b) => a + b.value, 0);
+  const hotUnit = units[0], hotDev = devs[0];
+
+  content.innerHTML = `
+  <div class="panel">
+    <div class="toolbar">
+      <div class="field"><label>分析维度</label>
+        <div class="seg" id="segDim">${['区域', '设备类型', '故障类型'].map(d => `<button data-d="${d}" class="${dim === d ? 'on' : ''}">${d}</button>`).join('')}</div>
+      </div>
+      <div class="field"><label>统计范围</label>
+        <input class="input" type="date" value="2026-10-22" style="min-width:148px"><span class="muted">至</span>
+        <input class="input" type="date" value="2026-10-28" style="min-width:148px">
+      </div>
+      <button class="btn btn-primary" id="btnQuery">查询</button>
+      <button class="btn" id="btnReset">重置</button>
+    </div>
+    <div class="hint mt8">分析维度取区域、设备类型与故障类型，区域维度按告警记录的所属单位归集；占比为该取值故障次数与该维度故障总次数之比，各取值按故障次数降序排列。</div>
+  </div>
+
+  <div class="stats" style="margin-top:12px">
+    <div class="stat"><div class="t">故障次数合计</div><div class="n">${num(total)}<small>条</small></div><div class="s">统计范围内告警记录条数</div></div>
+    <div class="stat"><div class="t">故障高发区域</div><div class="n" style="font-size:18px">${hotUnit.label}</div><div class="s">${num(hotUnit.value)} 条，占 ${pct(hotUnit.value, total)}</div></div>
+    <div class="stat"><div class="t">故障高发设备类型</div><div class="n" style="font-size:18px">${hotDev.label}</div><div class="s">${num(hotDev.value)} 条，占 ${pct(hotDev.value, devs.reduce((a, b) => a + b.value, 0))}</div></div>
+    <div class="stat"><div class="t">当前维度取值数</div><div class="n">${rows.length}<small>个</small></div><div class="s">维度：${dim}</div></div>
+  </div>
+
+  <div class="grid2" style="margin-top:12px;align-items:start">
+    <div class="panel">
+      <div class="panel-head">故障区域分布图<span class="sub">按所属单位归集，条形图</span></div>
+      ${P.barChart({
+    width: 620, height: Math.max(160, units.length * 32),
+    items: units.map(u => ({ label: u.label, value: u.value, color: u === hotUnit ? '#2159fc' : '#9db8fd' }))
+  })}
+      <div class="hint">条形长度按故障次数等比呈现，深色为高发区域。</div>
+    </div>
+    <div class="panel">
+      <div class="panel-head">故障类型占比图<span class="sub">环形图，按故障类型</span></div>
+      <div style="display:flex;align-items:center;gap:20px">
+        ${P.donutChart({ size: 180, items: types.map(t => ({ label: t.label, value: t.value, color: TYPE_COLOR[t.label] || '#2159fc' })) })}
+        <div style="flex:1">
+          ${types.map(t => `<div style="display:flex;align-items:center;gap:8px;font-size:12px;margin-bottom:9px">
+            <span class="dot" style="background:${TYPE_COLOR[t.label] || '#2159fc'}"></span>
+            <span style="color:#606266">${t.label}</span>
+            <span style="margin-left:auto;color:#1f2329;font-variant-numeric:tabular-nums">${num(t.value)}</span>
+            <span style="color:#909399;width:52px;text-align:right">${pct(t.value, total)}</span>
+          </div>`).join('')}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid2" style="margin-top:12px;align-items:start">
+    <div class="panel">
+      <div class="panel-head">高发区域<span class="sub">按故障次数降序</span></div>
+      <div class="table-wrap">
+        <table class="tb">
+          <thead><tr><th style="width:52px">排名</th><th>所属单位</th><th style="width:96px">故障次数</th><th style="width:82px">占比</th></tr></thead>
+          <tbody>${units.map((u, i) => `<tr>
+            <td>${i + 1}</td>
+            <td>${P.esc(u.label)}${i === 0 ? ' <span class="tag tag-major">高发</span>' : ''}</td>
+            <td>${num(u.value)}</td>
+            <td>${pct(u.value, total)}</td>
+          </tr>`).join('')}</tbody>
+        </table>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head">高发设备类型<span class="sub">按故障次数降序</span></div>
+      <div class="table-wrap">
+        <table class="tb">
+          <thead><tr><th style="width:52px">排名</th><th>设备类型</th><th style="width:96px">故障次数</th><th style="width:82px">占比</th></tr></thead>
+          <tbody>${devs.map((d, i) => `<tr>
+            <td>${i + 1}</td>
+            <td>${P.esc(d.label)}${i === 0 ? ' <span class="tag tag-major">高发</span>' : ''}</td>
+            <td>${num(d.value)}</td>
+            <td>${pct(d.value, devs.reduce((a, b) => a + b.value, 0))}</td>
+          </tr>`).join('')}</tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-top:12px">
+    <div class="panel-head">${dim}维度明细<span class="sub">当前分析维度：${dim}，合计 ${num(dimTotal)} 条</span></div>
+    <div class="table-wrap">
+      <table class="tb tb-fixed">
+        <thead><tr>
+          <th class="col-idx">序号</th>
+          <th style="width:220px">${dim}取值</th>
+          <th style="width:120px">故障次数</th>
+          <th style="width:110px">占比</th>
+          <th>分布占比</th>
+        </tr></thead>
+        <tbody>
+          ${rows.map((r, i) => `<tr>
+            <td class="col-idx">${i + 1}</td>
+            <td>${P.esc(r.label)}</td>
+            <td>${num(r.value)}</td>
+            <td>${pct(r.value, dimTotal)}</td>
+            <td>
+              <div style="display:flex;align-items:center;gap:8px">
+                <div style="flex:1;height:8px;background:#f0f2f5;border-radius:4px;overflow:hidden">
+                  <div style="width:${(r.value / rows[0].value * 100).toFixed(1)}%;height:8px;background:#2159fc"></div>
+                </div>
+              </div>
+            </td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+  </div>`;
+
+  content.querySelectorAll('#segDim button').forEach(b => b.onclick = () => { dim = b.dataset.d; render(); });
+  content.querySelector('#btnQuery').onclick = () => P.toast('分布分析完成，按' + dim + '共 ' + rows.length + ' 个取值');
+  content.querySelector('#btnReset').onclick = () => { dim = '区域'; render(); };
+}
+
+render();
+</script>
+</body>
+</html>

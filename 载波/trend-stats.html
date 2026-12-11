@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>故障趋势分析 - SPLC载波通信网络管理系统</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app"></div>
+<script src="app.js"></script>
+<script>
+const content = P.renderShell({
+  top: 'alarm', sub: '故障趋势分析',
+  tabs: [{ label: '首页' }, { label: '故障趋势分析', on: true }]
+});
+
+/* 按时间粒度分桶：时间点 / 故障次数（告警记录条数） */
+const TREND = {
+  '时': {
+    labels: ['08:00', '10:00', '12:00', '14:00', '16:00', '18:00', '20:00', '21:00'],
+    data: [42, 38, 55, 61, 48, 72, 96, 63],
+    range: ['2026-10-28 00:00', '2026-10-28 23:59']
+  },
+  '日': {
+    labels: ['10-22', '10-23', '10-24', '10-25', '10-26', '10-27', '10-28'],
+    data: [186, 172, 204, 231, 198, 265, 287],
+    range: ['2026-10-22 00:00', '2026-10-28 23:59']
+  },
+  '周': {
+    labels: ['W40', 'W41', 'W42', 'W43'],
+    data: [1204, 1188, 1356, 1420],
+    range: ['2026-09-28 00:00', '2026-10-25 23:59']
+  },
+  '月': {
+    labels: ['7月', '8月', '9月', '10月'],
+    data: [4820, 5106, 4972, 5238],
+    range: ['2026-07-01 00:00', '2026-10-31 23:59']
+  }
+};
+
+let gran = '日';
+
+const num = n => n.toLocaleString('en-US');
+
+function rate(arr) {
+  return arr.map((v, i) => i === 0 ? null : (arr[i - 1] ? ((v - arr[i - 1]) / arr[i - 1] * 100) : 0));
+}
+
+/* 波峰 / 波谷：相邻时间点的局部极大与局部极小 */
+function peaks(arr) {
+  const out = arr.map(() => '');
+  for (let i = 1; i < arr.length - 1; i++) {
+    if (arr[i] > arr[i - 1] && arr[i] >= arr[i + 1]) out[i] = '波峰';
+    else if (arr[i] < arr[i - 1] && arr[i] <= arr[i + 1]) out[i] = '波谷';
+  }
+  return out;
+}
+
+function render() {
+  const t = TREND[gran];
+  const r = rate(t.data);
+  const pk = peaks(t.data);
+  const total = t.data.reduce((a, b) => a + b, 0);
+  const maxV = Math.max.apply(null, t.data), minV = Math.min.apply(null, t.data);
+  const maxIdx = t.data.indexOf(maxV), minIdx = t.data.indexOf(minV);
+
+  content.innerHTML = `
+  <div class="panel">
+    <div class="toolbar">
+      <div class="field"><label>时间粒度</label>
+        <div class="seg" id="segGran">${['时', '日', '周', '月'].map(g => `<button data-g="${g}" class="${gran === g ? 'on' : ''}">按${g}</button>`).join('')}</div>
+      </div>
+      <div class="field"><label>分析区间</label>
+        <input class="input" type="date" id="dFrom" value="${t.range[0].slice(0, 10)}" style="min-width:148px"><span class="muted">至</span>
+        <input class="input" type="date" id="dTo" value="${t.range[1].slice(0, 10)}" style="min-width:148px">
+      </div>
+      <button class="btn btn-primary" id="btnQuery">查询</button>
+      <button class="btn" id="btnReset">重置</button>
+    </div>
+    <div class="hint mt8">按所选粒度将分析区间划分为连续时间点，统计落在各时间点的告警记录条数，并计算相邻时间点的变化率。</div>
+  </div>
+
+  <div class="stats" style="margin-top:12px">
+    <div class="stat"><div class="t">区间故障次数</div><div class="n">${num(total)}<small>条</small></div><div class="s">${t.range[0]} 至 ${t.range[1]}</div></div>
+    <div class="stat"><div class="t">时间点数</div><div class="n">${t.data.length}<small>个</small></div><div class="s">按${gran}划分</div></div>
+    <div class="stat"><div class="t">最高时间点</div><div class="n">${num(maxV)}<small>条</small></div><div class="s">出现在 ${t.labels[maxIdx]}（局部波峰 ${pk.filter(p => p === '波峰').length} 个）</div></div>
+    <div class="stat"><div class="t">最低时间点</div><div class="n">${num(minV)}<small>条</small></div><div class="s">出现在 ${t.labels[minIdx]}（局部波谷 ${pk.filter(p => p === '波谷').length} 个）</div></div>
+  </div>
+
+  <div class="panel" style="margin-top:12px">
+    <div class="panel-head">故障趋势分析图<span class="sub">时间点 / 故障次数，按${gran}分桶</span></div>
+    ${P.lineChart({ width: 1240, height: 240, labels: t.labels, maxY: [Math.ceil(maxV * 1.12 / 80) * 80], series: [{ color: '#2159fc', data: t.data }] })}
+    <div style="display:flex;flex-wrap:wrap;gap:10px 18px;margin-top:6px;font-size:12px;color:var(--text-2)">
+      <span class="muted">周期性以连续时间点的波峰与波谷呈现：</span>
+      ${t.labels.map((l, i) => pk[i] ? `<span class="tag ${pk[i] === '波峰' ? 'tag-major' : 'tag-blue'}">${l} ${pk[i]} ${num(t.data[i])} 条</span>` : '').join('')}
+    </div>
+  </div>
+
+  <div class="panel" style="margin-top:12px">
+    <div class="panel-head">时间点明细<span class="sub">故障次数与相邻时间点变化率</span></div>
+    <div class="table-wrap">
+      <table class="tb tb-fixed">
+        <thead><tr>
+          <th class="col-idx">序号</th>
+          <th style="width:150px">时间点</th>
+          <th style="width:120px">故障次数</th>
+          <th style="width:140px">变化率</th>
+          <th style="width:110px">波峰 / 波谷</th>
+          <th>说明</th>
+        </tr></thead>
+        <tbody>
+          ${t.labels.map((l, i) => `<tr>
+            <td class="col-idx">${i + 1}</td>
+            <td class="nowrap">${l}</td>
+            <td>${num(t.data[i])} 条</td>
+            <td>${r[i] === null ? '<span class="muted">—</span>' : (r[i] >= 0 ? '+' : '') + r[i].toFixed(2) + '%'}</td>
+            <td>${pk[i] ? `<span class="tag ${pk[i] === '波峰' ? 'tag-major' : 'tag-blue'}">${pk[i]}</span>` : '<span class="muted">—</span>'}</td>
+            <td class="muted">${i === 0 ? '分析区间起始时间点' : '相邻时间点故障次数 ' + num(t.data[i - 1]) + ' → ' + num(t.data[i])}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+    <div class="hint mt8">变化率 = （本时间点故障次数 − 上一时间点故障次数）/ 上一时间点故障次数，单位为百分比。</div>
+  </div>`;
+
+  content.querySelectorAll('#segGran button').forEach(b => b.onclick = () => { gran = b.dataset.g; render(); });
+  content.querySelector('#btnQuery').onclick = () => P.toast('已按' + gran + '重新分析，共 ' + t.data.length + ' 个时间点');
+  content.querySelector('#btnReset').onclick = () => { gran = '日'; render(); };
+}
+
+render();
+</script>
+</body>
+</html>
