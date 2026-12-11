@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>台区健康度报表生成 - SPLC载波通信网络管理系统</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app"></div>
+<script src="app.js"></script>
+<script src="net-analysis.js"></script>
+<script>
+const content = P.renderShell({
+  top: 'net', sub: '台区健康度报表生成',
+  tabs: [{ label: '首页' }, { label: '台区健康度报表生成', on: true }]
+});
+
+const DIMS = [
+  { id: 'H1', name: '通信成功率' }, { id: 'H2', name: '终端节点运行状态' },
+  { id: 'H3', name: '通信信道干扰特性' }, { id: 'H4', name: '相位分布' }, { id: 'H5', name: '告警分布' }
+];
+
+/* 概览三项：终端抄表成功率、平均信噪比、节点在线率 */
+const OVW = {
+  'T-01': { rate: 96.42, snr: 17.8, online: 85.4, total: 84.8, level: '良', s: [91.2, 84.5, 76.8, 88.0, 79.5] },
+  'T-02': { rate: 95.18, snr: 15.6, online: 91.9, total: 79.8, level: '中', s: [88.0, 79.4, 70.2, 82.6, 74.1] },
+  'T-03': { rate: 98.31, snr: 21.4, online: 97.9, total: 92.6, level: '优', s: [95.4, 92.8, 88.6, 94.2, 90.5] },
+  'T-04': { rate: 88.64, snr: 11.2, online: 83.7, total: 67.5, level: '差', s: [72.6, 66.4, 61.8, 70.2, 63.5] },
+  'T-05': { rate: 97.05, snr: 19.6, online: 96.9, total: 87.0, level: '良', s: [90.8, 86.2, 82.4, 89.6, 84.0] }
+};
+
+const TREND = {
+  'T-01': { labels: ['10-22', '10-23', '10-24', '10-25', '10-26', '10-27', '10-28'], data: [97.1, 96.8, 95.2, 94.6, 96.0, 96.9, 96.4], samples: [1204, 1198, 1206, 1210, 1202, 1196, 1208] },
+  'T-02': { labels: ['10-22', '10-23', '10-24', '10-25', '10-26', '10-27', '10-28'], data: [95.8, 95.2, 94.4, 93.9, 95.0, 95.6, 95.1], samples: [886, 880, 892, 874, 890, 884, 878] },
+  'T-03': { labels: ['10-22', '10-23', '10-24', '10-25', '10-26', '10-27', '10-28'], data: [98.4, 98.2, 98.1, 97.9, 98.3, 98.5, 98.3], samples: [672, 668, 676, 670, 674, 666, 672] },
+  'T-04': null,
+  'T-05': { labels: ['10-22', '10-23', '10-24', '10-25', '10-26', '10-27', '10-28'], data: [97.2, 96.8, 97.0, 96.4, 97.1, 97.3, 97.0], samples: [304, 300, 308, 302, 306, 300, 304] }
+};
+
+const LEVEL_COLOR = { '优': '#52c41a', '良': '#2159fc', '中': '#fa8c16', '差': '#f5222d' };
+
+let term = null;
+let from = '2026-10-22T00:00', to = '2026-10-28T23:59';
+let snap = null, loading = false;
+
+const fmtT = v => v ? v.replace('T', ' ').slice(0, 16) : '—';
+
+function render() {
+  const invalid = from && to && from > to;
+  const dirty = snap && (!term || snap.term !== term.id || snap.from !== from || snap.to !== to);
+
+  content.innerHTML = `
+  <div class="panel">
+    <div class="toolbar">
+      ${NA.termField(term)}
+      <div class="field" style="flex:0 0 auto">
+        <label>开始时间</label>
+        <input class="input" type="datetime-local" id="dFrom" value="${from}" style="min-width:186px;${invalid ? 'border-color:#f56c6c' : ''}">
+      </div>
+      <div class="field" style="flex:0 0 auto">
+        <label>结束时间</label>
+        <input class="input" type="datetime-local" id="dTo" value="${to}" style="min-width:186px;${invalid ? 'border-color:#f56c6c' : ''}">
+      </div>
+      <div class="field" style="flex:0 0 auto">
+        <button class="btn btn-sm" data-range="7">近 7 天</button>
+        <button class="btn btn-sm" data-range="30">近 30 天</button>
+      </div>
+      <span style="margin-left:auto"></span>
+      <button class="btn btn-primary" id="btnGen" ${(!term || invalid) ? 'disabled style="opacity:.5;cursor:not-allowed"' : ''}>生成报表</button>
+    </div>
+    ${invalid ? '<div class="hint mt8" style="color:#f56c6c">开始时间不能晚于结束时间，请调整后重新生成。</div>'
+      : '<div class="hint mt8">报表按「终端概览—健康度评价—抄表成功率趋势」组织，健康度得分取自评分结果，不在报表页重新计算。</div>'}
+  </div>
+
+  <div class="panel" style="margin-top:12px">
+    <div class="panel-head">台区健康度报表<span class="sub">所选台区与时间范围的分析结果</span>
+      <span class="spacer"></span>${snap ? NA.demoTag() : ''}</div>
+    <div id="reportBox">${reportHtml(dirty)}</div>
+  </div>`;
+
+  NA.bindPick(content, t => { term = t; snap = null; render(); });
+  ['dFrom', 'dTo'].forEach(id => {
+    const el = content.querySelector('#' + id);
+    el.onchange = () => { if (id === 'dFrom') from = el.value; else to = el.value; render(); };
+  });
+  content.querySelectorAll('[data-range]').forEach(b => b.onclick = () => {
+    const d = +b.dataset.range;
+    to = '2026-10-28T23:59';
+    from = d === 7 ? '2026-10-22T00:00' : '2026-09-29T00:00';
+    render();
+  });
+  const btn = content.querySelector('#btnGen');
+  if (btn) btn.onclick = () => {
+    if (!term) { P.toast('请先选择台区终端', 'warn'); return; }
+    if (from > to) { P.toast('开始时间不能晚于结束时间', 'warn'); return; }
+    loading = true; render();
+    setTimeout(() => {
+      loading = false; snap = { term: term.id, from: from, to: to, at: '2026-10-29 21:24:08' };
+      render(); P.toast('报表已生成');
+    }, 700);
+  };
+}
+
+function reportHtml(dirty) {
+  if (!term) return NA.stateBlock({ title: '请选择台区终端与分析时间范围', desc: '设定台区与起止时间后点击「生成报表」。' });
+  if (loading) return NA.loadingBlock('正在按所选台区与时间范围生成报表，请稍候');
+  if (!snap) return NA.stateBlock({ title: '尚未生成报表', desc: '当前筛选：' + P.esc(term.org) + ' · ' + fmtT(from) + ' 至 ' + fmtT(to) });
+
+  const o = OVW[snap.term];
+  const tr = TREND[snap.term];
+  const t = NA.byId(snap.term);
+
+  return `
+    ${dirty ? `<div class="na-alert">&#9888; 当前筛选条件已变更，下方报表仍为上一次生成结果。<span class="spacer"></span><span class="tag tag-warning">与当前筛选条件不一致</span></div>` : ''}
+    ${NA.trace([
+      { k: '台区终端', v: t.name.length > 26 ? t.name.slice(0, 26) + '…' : t.name },
+      { k: '时间范围', v: fmtT(snap.from) + ' 至 ' + fmtT(snap.to) },
+      { k: '生成时间', v: snap.at },
+      { k: '物联标识码', v: t.code }
+    ])}
+
+    <div class="stats">
+      <div class="stat"><div class="t">终端抄表成功率</div><div class="n">${o.rate.toFixed(2)}<small>%</small></div><div class="s">区间均值，按日加权</div></div>
+      <div class="stat"><div class="t">平均信噪比</div><div class="n">${o.snr.toFixed(1)}<small>dB</small></div><div class="s">按节点采样均值</div></div>
+      <div class="stat"><div class="t">节点在线率</div><div class="n">${o.online.toFixed(1)}<small>%</small></div><div class="s">在线 ${t.online} / 共 ${t.total} 个节点</div></div>
+      <div class="stat"><div class="t">健康度总分</div><div class="n" style="color:${LEVEL_COLOR[o.level]}">${o.total.toFixed(1)}<small>分</small></div><div class="s">健康等级 ${o.level}</div></div>
+    </div>
+
+    <div class="sect-title">健康度评价</div>
+    <div class="grid2" style="gap:8px 32px">
+      ${DIMS.map((d, i) => `<div class="na-bar">
+        <span class="nm">${d.id} ${d.name}</span>
+        <span class="tk"><span class="fl" style="width:${o.s[i]}%;background:${o.s[i] >= 90 ? '#52c41a' : o.s[i] >= 80 ? '#2159fc' : o.s[i] >= 70 ? '#fa8c16' : '#f5222d'}"></span></span>
+        <span class="vl">${o.s[i].toFixed(1)}</span>
+      </div>`).join('')}
+    </div>
+    <div class="hint mt8">五维分数取自该台区的健康度评分结果；条形长度按分数映射。</div>
+
+    <div class="sect-title">抄表成功率趋势<span class="sub" style="font-weight:400;color:#909399;font-size:12px">横轴按所选范围取日，悬停查看时间点与数值</span></div>
+    ${tr ? `<div id="chartBox"></div>
+      <div class="table-wrap mt12">
+        <table class="tb">
+          <thead><tr><th>时间</th><th style="width:180px">终端抄表成功率</th><th style="width:180px">统计样本数</th></tr></thead>
+          <tbody>${tr.labels.map((l, i) => `<tr><td>2026-${l}</td>
+            <td style="font-variant-numeric:tabular-nums;color:#1f2329">${tr.data[i].toFixed(1)}%</td>
+            <td style="font-variant-numeric:tabular-nums">${tr.samples[i]}</td></tr>`).join('')}</tbody>
+        </table>
+      </div>
+      <div class="hint mt8">图表与明细表使用同一组时序数据，时间顺序一致。</div>`
+    : NA.stateBlock({ title: '所选时段暂无抄表成功率记录', desc: '可调整起止时间后重新查询。' })}`;
+}
+
+/* 报表渲染后挂载折线图 */
+const _render = render;
+render = function () {
+  _render();
+  if (snap && !loading) {
+    const box = content.querySelector('#chartBox');
+    const tr = TREND[snap.term];
+    if (box && tr) {
+      NA.chart(box, {
+        labels: tr.labels,
+        series: [{ name: '终端抄表成功率', color: '#2159fc', data: tr.data, unit: '%' }],
+        min: 92, max: 100, height: 230, area: true
+      });
+    }
+  }
+};
+
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>通信质量问题诊断分析 - SPLC载波通信网络管理系统</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app"></div>
+<script src="app.js"></script>
+<script src="net-analysis.js"></script>
+<script>
+const content = P.renderShell({
+  top: 'net', sub: '通信质量问题诊断分析',
+  tabs: [{ label: '首页' }, { label: '通信质量问题诊断分析', on: true }]
+});
+
+/* 已有台区通信质量综合分析结果：是否需关注由预置结果标记 */
+const LIST = [
+  { id: 'T-01', at: '2026-10-28 21:20:00', concl: 'Q1 信道状态信息与 Q2 信号衰减偏低，2 个节点需关注', watch: true },
+  { id: 'T-02', at: '2026-10-28 21:20:00', concl: '八项指标均在正常区间，无待诊断节点', watch: false },
+  { id: 'T-03', at: '2026-10-28 21:20:00', concl: '八项指标均在正常区间，无待诊断节点', watch: false },
+  { id: 'T-04', at: '2026-10-28 21:20:00', concl: 'Q2 信号衰减、Q3 信噪比、Q6 下行成功率低于台区均值，5 个节点需关注', watch: true },
+  { id: 'T-05', at: '2026-10-28 21:20:00', concl: '八项指标均在正常区间，无待诊断节点', watch: false }
+];
+
+const PROB = {
+  'T-01': [
+    { node: '20:25:12:30:00:05（STA）', type: '信噪比低', metric: 'Q3 信噪比 13.5 dB（台区均值 17.8 dB）',
+      basis: '该节点位于台区边缘，信号衰减 79.5 dB 为全台区最高；信道质量连续 3 个采集周期为「一般」',
+      opinion: '判断为信号覆盖薄弱点，非设备故障',
+      plan: '评估加装中继或调整路由层级，纳入下一轮现场巡检计划', t: '2026-10-28 21:20:00' },
+    { node: '012500139970（STA）', type: '通信成功率低', metric: 'Q5 上行 91.8% / Q6 下行 90.4%',
+      basis: '上下行成功率同时低于台区均值，且该节点不在台区边缘位置',
+      opinion: '判断为节点自身通信模块异常，非信道覆盖问题',
+      plan: '远程复位并观察 2 个检测周期，未恢复则安排现场更换通信模块', t: '2026-10-28 21:20:00' },
+    { node: '000000000083（PCO）', type: '代理频繁变更', metric: 'Q7 代理变更 5 次（台区均值 2 次）',
+      basis: '近 7 日该代理节点变更 5 次，其下 8 个 STA 随之切换上级代理',
+      opinion: '判断为代理节点供电或信道不稳定导致反复重入网',
+      plan: '核查该代理节点供电稳定性与信道质量，必要时固定路由策略', t: '2026-10-28 21:20:00' }
+  ],
+  'T-04': [
+    { node: '20:25:10:10:00:16（STA）', type: '信号衰减大', metric: 'Q2 信号衰减 79.5 dB（台区均值 76.4 dB）',
+      basis: '为全台区最高，信道质量长期为「差」，抄表成功率 86.2%',
+      opinion: '该节点位于台区末端，属覆盖盲区',
+      plan: '纳入现场巡检，评估加装中继或更换通信模块', t: '2026-10-28 21:20:00' },
+    { node: '20:25:44:10:00:07（STA）', type: '信道质量差', metric: 'Q1 信道状态信息「差」',
+      basis: '连续 3 个采集周期信道质量为「差」，同期上行成功率 92.4%',
+      opinion: '判断为同频干扰或信道占用冲突',
+      plan: '复测信道占用情况，排查同频干扰源', t: '2026-10-28 21:20:00' },
+    { node: '000000000091（PCO）', type: '通信成功率低', metric: 'Q6 下行通信成功率 88.6%',
+      basis: '该代理节点下 12 个 STA 下行成功率均低于 90%，上级 CCO 侧正常',
+      opinion: '判断为代理节点通信模块或耦合器接线问题',
+      plan: '核查代理节点通信模块与耦合器接线，复测下行成功率', t: '2026-10-28 21:20:00' },
+    { node: '台区（节点集合）', type: '信噪比低', metric: 'Q3 信噪比均值 12.6 dB',
+      basis: '14 个节点信噪比低于 15 dB，占台区节点 14.3%，集中于台区末端',
+      opinion: '台区整体信道环境偏差，末端覆盖不足',
+      plan: '评估台区信道规划与中继布点方案', t: '2026-10-28 21:20:00' }
+  ]
+};
+
+const TYPE_CLS = {
+  '信噪比低': 'tag-major', '信号衰减大': 'tag-major', '信道质量差': 'tag-warning',
+  '通信成功率低': 'tag-critical', '代理频繁变更': 'tag-minor'
+};
+
+let cur = null;
+
+function render() {
+  content.innerHTML = cur ? detailHtml() : listHtml();
+  if (cur) {
+    content.querySelector('#btnBack').onclick = () => { cur = null; render(); };
+    content.querySelectorAll('[data-prob]').forEach(b => b.onclick = () => openProb(+b.dataset.prob));
+  } else {
+    content.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { cur = b.dataset.go; render(); });
+  }
+}
+
+function listHtml() {
+  return `
+  <div class="panel">
+    <div class="panel-head">已有台区通信质量综合分析结果<span class="sub">诊断以已有综合分析结果为入口</span>
+      <span class="spacer"></span>${NA.demoTag()}</div>
+    <div class="hint" style="margin-bottom:12px">基于台区通信质量综合分析结果，对台区及其下属节点的通信状态进行快速诊断，识别节点通信质量问题并给出诊断意见与处理推荐方案。</div>
+    <div class="table-wrap">
+      <table class="tb tb-fixed">
+        <thead><tr>
+          <th style="width:58px">序号</th><th style="width:280px">台区终端</th>
+          <th style="width:150px">分析时间</th><th>综合分析结论</th>
+          <th style="width:110px">是否需关注</th><th style="width:96px">操作</th>
+        </tr></thead>
+        <tbody>
+          ${LIST.map((r, i) => {
+            const t = NA.byId(r.id);
+            return `<tr>
+              <td class="col-idx">${i + 1}</td>
+              <td>
+                <div class="ellip" title="${P.esc(t.name)}" style="color:#303133">${P.esc(t.name)}</div>
+                <div style="font-size:11px;color:#909399;margin-top:2px">物联标识码 <span class="mono">${t.code}</span> · ${t.org}</div>
+              </td>
+              <td class="nowrap">${r.at}</td>
+              <td><div class="ellip" title="${P.esc(r.concl)}">${P.esc(r.concl)}</div></td>
+              <td>${r.watch ? '<span class="tag tag-red">需关注</span>' : '<span class="tag tag-gray">正常</span>'}</td>
+              <td><button class="btn-text" data-go="${r.id}">查看诊断</button></td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>
+    <div class="hint mt8">是否需关注由综合分析结果标记；无待诊断节点时不进入问题诊断。</div>
+  </div>`;
+}
+
+function detailHtml() {
+  const t = NA.byId(cur);
+  const row = LIST.filter(r => r.id === cur)[0];
+  const probs = PROB[cur] || [];
+
+  return `
+  <div class="panel">
+    <div class="panel-head" style="flex-wrap:wrap">
+      <button class="btn btn-sm" id="btnBack">&#8592; 返回综合分析结果</button>
+      <span class="sub" style="margin-left:4px">通信质量问题诊断分析 / ${P.esc(t.org)}</span>
+      <span class="spacer"></span>
+      <span class="hint">诊断时间 ${row.at}</span>
+      ${NA.demoTag()}
+    </div>
+    <div class="na-trace" style="margin-bottom:0">
+      <span class="na-trace-i"><i>台区终端</i>${P.esc(t.name.length > 40 ? t.name.slice(0, 40) + '…' : t.name)}</span>
+      <span class="na-trace-sep">·</span>
+      <span class="na-trace-i"><i>物联标识码</i><span class="mono">${t.code}</span></span>
+      <span class="na-trace-sep">·</span>
+      <span class="na-trace-i"><i>节点范围</i>${t.total} 个（CCO 1 / PCO ${t.pco} / STA ${t.sta}）</span>
+      <span class="na-trace-sep">·</span>
+      <span class="na-trace-i"><i>需关注问题</i>${probs.length} 项</span>
+    </div>
+  </div>
+
+  ${probs.length ? `
+  <div class="panel" style="margin-top:12px">
+    <div class="panel-head">问题明细<span class="sub">共 ${probs.length} 项，按问题节点与通信质量指标给出诊断意见</span></div>
+    <div class="table-wrap">
+      <table class="tb tb-fixed">
+        <thead><tr>
+          <th style="width:58px">序号</th>
+          <th style="width:190px">问题节点</th>
+          <th style="width:104px">问题类型</th>
+          <th style="width:230px">通信质量指标</th>
+          <th>问题依据</th>
+          <th style="width:200px">诊断意见</th>
+          <th style="width:210px">处理推荐方案</th>
+          <th style="width:140px">诊断时间</th>
+          <th style="width:62px">依据</th>
+        </tr></thead>
+        <tbody>
+          ${probs.map((p, i) => `<tr>
+            <td class="col-idx">${i + 1}</td>
+            <td class="mono" style="font-size:11px">${P.esc(p.node)}</td>
+            <td><span class="tag ${TYPE_CLS[p.type] || 'tag-gray'}">${p.type}</span></td>
+            <td><div class="clamp2" title="${P.esc(p.metric)}">${P.esc(p.metric)}</div></td>
+            <td><div class="clamp2" title="${P.esc(p.basis)}">${P.esc(p.basis)}</div></td>
+            <td><div class="clamp2" title="${P.esc(p.opinion)}">${P.esc(p.opinion)}</div></td>
+            <td><div class="clamp2" title="${P.esc(p.plan)}">${P.esc(p.plan)}</div></td>
+            <td class="nowrap">${p.t}</td>
+            <td style="white-space:nowrap"><button class="btn-text" data-prob="${i}">查看</button></td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+    <div class="hint mt8">处理推荐方案按问题节点展示，不表示已执行处置。</div>
+  </div>`
+  : `<div class="panel" style="margin-top:12px">
+      ${NA.stateBlock({ title: '当前结果无待诊断节点', desc: '该台区的通信质量综合分析结果未指出需关注的问题，可返回查看其他台区。' })}
+    </div>`}`;
+}
+
+function openProb(i) {
+  const t = NA.byId(cur);
+  const p = PROB[cur][i];
+  P.openDrawer({
+    title: p.node + ' · 诊断依据', width: 700,
+    body: `
+      <div class="sect-title" style="margin-top:0">问题信息</div>
+      <div class="kv">
+        <div class="item"><span class="k">问题节点</span><span class="v mono">${P.esc(p.node)}</span></div>
+        <div class="item"><span class="k">问题类型</span><span class="v"><span class="tag ${TYPE_CLS[p.type] || 'tag-gray'}">${p.type}</span></span></div>
+        <div class="item"><span class="k">所属台区</span><span class="v">${t.code}</span></div>
+        <div class="item"><span class="k">诊断时间</span><span class="v">${p.t}</span></div>
+        <div class="item full"><span class="k">质量指标</span><span class="v">${P.esc(p.metric)}</span></div>
+      </div>
+      <div class="sect-title">问题依据</div>
+      <div style="background:#fafbfe;border:1px solid #ebeef5;border-radius:6px;padding:12px 14px;line-height:1.9;color:#606266">${P.esc(p.basis)}</div>
+      <div class="sect-title">诊断意见</div>
+      <div style="line-height:1.9;color:#303133">${P.esc(p.opinion)}</div>
+      <div class="sect-title">处理推荐方案</div>
+      <div style="background:#f7f9ff;border:1px solid #d6e4ff;border-radius:6px;padding:12px 14px;line-height:1.9;color:#303133">${P.esc(p.plan)}</div>`
+  });
+}
+
+render();
+</script>
+</body>
+</html>

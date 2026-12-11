@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>故障统计报表 - SPLC载波通信网络管理系统</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app"></div>
+<script src="app.js"></script>
+<script>
+const content = P.renderShell({
+  top: 'alarm', sub: '故障统计报表',
+  tabs: [{ label: '首页' }, { label: '故障统计报表', on: true }]
+});
+
+/* 汇总数据：统计范围内告警记录 2651 条 */
+const SUM = {
+  '时间周期': [
+    { label: '2026-10-22', value: 186 },
+    { label: '2026-10-23', value: 172 },
+    { label: '2026-10-24', value: 204 },
+    { label: '2026-10-25', value: 231 },
+    { label: '2026-10-26', value: 198 },
+    { label: '2026-10-27', value: 265 },
+    { label: '2026-10-28', value: 287 }
+  ],
+  '区域': [
+    { label: '广州***电局', value: 1420 },
+    { label: '深圳***电局', value: 612 },
+    { label: '佛山***电局', value: 341 },
+    { label: '东莞***电局', value: 150 },
+    { label: '珠海***电局', value: 128 }
+  ],
+  '设备类型': [
+    { label: '载波模块（STA）', value: 1420 },
+    { label: '智能台区终端', value: 612 },
+    { label: '代理节点（PCO）', value: 341 },
+    { label: '集中器（CCO）', value: 178 },
+    { label: '智能电表', value: 100 }
+  ],
+  '故障类型': [
+    { label: '节点离线', value: 1258 },
+    { label: '链路中断', value: 486 },
+    { label: '停电', value: 312 },
+    { label: '复电', value: 268 },
+    { label: '设备异常', value: 231 },
+    { label: '相序不对', value: 96 }
+  ]
+};
+
+const TOTAL = 2651;
+
+let period = '日';
+let dim = '区域';
+let clsTab = '时间周期';
+let generated = '2026-10-28 21:50:12';
+
+let REPORTS = [
+  { no: 'RP20261028003', period: '日', dim: '区域', from: '2026-10-28 00:00', to: '2026-10-28 23:59', type: '汇总报表', at: '2026-10-28 21:50:12' },
+  { no: 'RP20261028002', period: '日', dim: '故障类型', from: '2026-10-28 00:00', to: '2026-10-28 23:59', type: '分类统计表', at: '2026-10-28 21:12:40' },
+  { no: 'RP20261027001', period: '周', dim: '设备类型', from: '2026-10-19 00:00', to: '2026-10-25 23:59', type: '汇总报表', at: '2026-10-26 08:05:33' },
+  { no: 'RP20261026004', period: '自定义', dim: '区域', from: '2026-10-01 00:00', to: '2026-10-20 23:59', type: '分类统计表', at: '2026-10-21 09:30:18' },
+  { no: 'RP20260930002', period: '月', dim: '故障类型', from: '2026-09-01 00:00', to: '2026-09-30 23:59', type: '汇总报表', at: '2026-10-01 08:00:05' }
+];
+
+const num = n => n.toLocaleString('en-US');
+const pct = (a, b) => b ? (a / b * 100).toFixed(2) + '%' : '—';
+
+function rangeOf(p) {
+  if (p === '日') return ['2026-10-28 00:00', '2026-10-28 23:59'];
+  if (p === '周') return ['2026-10-22 00:00', '2026-10-28 23:59'];
+  if (p === '月') return ['2026-10-01 00:00', '2026-10-31 23:59'];
+  return ['2026-10-01 00:00', '2026-10-28 23:59'];
+}
+
+function render() {
+  const rg = rangeOf(period);
+  const dims = ['时间周期', '区域', '设备类型', '故障类型'];
+
+  /* 汇总报表：按维度分层，每组附小计 */
+  let sumRows = `<tr style="background:#fafbfe">
+    <td style="font-weight:600">合计</td><td class="muted">全部维度</td>
+    <td style="font-weight:600">${num(TOTAL)}</td><td>100.00%</td>
+  </tr>`;
+  dims.forEach(d => {
+    const rows = SUM[d];
+    const sub = rows.reduce((a, b) => a + b.value, 0);
+    rows.forEach((r, i) => {
+      sumRows += `<tr>
+        <td>${i === 0 ? '<b style="font-weight:500">' + d + '</b>' : ''}</td>
+        <td style="padding-left:${i === 0 ? 12 : 26}px">${P.esc(r.label)}</td>
+        <td>${num(r.value)}</td>
+        <td>${pct(r.value, TOTAL)}</td>
+      </tr>`;
+    });
+    sumRows += `<tr style="background:#f7f9ff">
+      <td class="muted">${d}小计</td><td class="muted">—</td>
+      <td><b style="font-weight:600;color:#2159fc">${num(sub)}</b></td><td>${pct(sub, TOTAL)}</td>
+    </tr>`;
+  });
+
+  const clsRows = SUM[clsTab];
+  const clsTotal = clsRows.reduce((a, b) => a + b.value, 0);
+
+  content.innerHTML = `
+  <div class="panel">
+    <div class="toolbar">
+      <div class="field"><label>统计周期</label>
+        <div class="seg" id="segPeriod">${['日', '周', '月', '自定义'].map(p => `<button data-p="${p}" class="${period === p ? 'on' : ''}">${p === '自定义' ? '自定义区间' : '按' + p}</button>`).join('')}</div>
+      </div>
+      <div class="field"><label>统计维度</label>
+        <select class="select" id="fDim" style="min-width:140px">${dims.map(d => `<option ${dim === d ? 'selected' : ''}>${d}</option>`).join('')}</select>
+      </div>
+      <div class="field"><label>统计区间</label>
+        <input class="input" type="date" value="${rg[0].slice(0, 10)}" style="min-width:148px"><span class="muted">至</span>
+        <input class="input" type="date" value="${rg[1].slice(0, 10)}" style="min-width:148px">
+      </div>
+      <button class="btn btn-primary" id="btnGen">生成报表</button>
+      <span style="margin-left:auto"></span>
+    </div>
+    <div class="hint mt8">统计周期取日、周、月或自定义区间；统计维度取时间周期、区域、设备类型与故障类型，区域维度按告警记录中的所属单位归集；报表数据取统计周期内的告警记录。</div>
+  </div>
+
+  <div class="panel" style="margin-top:12px">
+    <div class="panel-head">故障统计汇总报表<span class="sub">按维度分层展示故障次数合计</span>
+      <span class="spacer"></span>
+      <span class="hint">报表编号 RP20261028003 · 生成时间 ${generated}</span>
+    </div>
+    <div class="table-wrap">
+      <table class="tb tb-fixed">
+        <thead><tr>
+          <th style="width:170px">汇总维度</th>
+          <th>汇总取值</th>
+          <th style="width:130px">故障次数</th>
+          <th style="width:110px">占比</th>
+        </tr></thead>
+        <tbody>${sumRows}</tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-top:12px">
+    <div class="panel-head">分类统计表<span class="sub">每个页签对应一个统计维度，逐行列出维度取值与故障次数</span></div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">
+      ${dims.map(d => `<div class="tab ${clsTab === d ? 'on' : ''}" data-ct="${d}">${d}</div>`).join('')}
+    </div>
+    <div class="table-wrap">
+      <table class="tb tb-fixed">
+        <thead><tr>
+          <th class="col-idx">序号</th>
+          <th style="width:260px">${clsTab}取值</th>
+          <th style="width:140px">故障次数</th>
+          <th style="width:110px">占比</th>
+          <th>说明</th>
+        </tr></thead>
+        <tbody>
+          ${clsRows.map((r, i) => `<tr>
+            <td class="col-idx">${i + 1}</td>
+            <td>${P.esc(r.label)}</td>
+            <td>${num(r.value)}</td>
+            <td>${pct(r.value, clsTotal)}</td>
+            <td class="muted">${clsTab}维度第 ${i + 1} 个取值</td>
+          </tr>`).join('')}
+          <tr style="background:#f7f9ff">
+            <td class="col-idx">—</td>
+            <td><b style="font-weight:600">合计</b></td>
+            <td><b style="font-weight:600;color:#2159fc">${num(clsTotal)}</b></td>
+            <td>100.00%</td>
+            <td class="muted">按${clsTab}维度汇总</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-top:12px">
+    <div class="panel-head">报表查询<span class="sub">按统计周期与报表类型筛选已生成的报表</span></div>
+    <div class="toolbar" style="margin-bottom:12px">
+      <div class="field"><label>统计周期</label>
+        <select class="select" id="qPeriod" style="min-width:120px">${['全部', '日', '周', '月', '自定义'].map(p => `<option>${p}</option>`).join('')}</select>
+      </div>
+      <div class="field"><label>报表类型</label>
+        <select class="select" id="qType" style="min-width:140px">${['全部', '汇总报表', '分类统计表'].map(t => `<option>${t}</option>`).join('')}</select>
+      </div>
+      <button class="btn btn-primary" id="btnQuery">查询</button>
+      <button class="btn" id="btnQueryReset">重置</button>
+    </div>
+    <div class="table-wrap">
+      <table class="tb tb-fixed">
+        <thead><tr>
+          <th class="col-idx">序号</th>
+          <th style="width:140px">报表编号</th>
+          <th style="width:90px">统计周期</th>
+          <th style="width:110px">统计维度</th>
+          <th style="width:140px">统计开始时间</th>
+          <th style="width:140px">统计结束时间</th>
+          <th style="width:110px">报表类型</th>
+          <th style="width:140px">生成时间</th>
+          <th style="width:110px">操作</th>
+        </tr></thead>
+        <tbody id="repBody"></tbody>
+      </table>
+    </div>
+  </div>`;
+
+  function renderReports() {
+    const p = content.querySelector('#qPeriod').value;
+    const t = content.querySelector('#qType').value;
+    const list = REPORTS.filter(r => (p === '全部' || r.period === p) && (t === '全部' || r.type === t));
+    content.querySelector('#repBody').innerHTML = list.length ? list.map((r, i) => `<tr>
+      <td class="col-idx">${i + 1}</td>
+      <td class="mono">${r.no}</td>
+      <td>${r.period}</td>
+      <td>${r.dim}</td>
+      <td class="nowrap">${r.from}</td>
+      <td class="nowrap">${r.to}</td>
+      <td><span class="tag ${r.type === '汇总报表' ? 'tag-blue' : 'tag-gray'}">${r.type}</span></td>
+      <td class="nowrap">${r.at}</td>
+      <td class="ops">
+        <button class="btn-text" data-view="${r.no}">查看</button>
+      </td>
+    </tr>`).join('') : '<tr><td colspan="9" class="empty">当前筛选条件下暂无已生成报表</td></tr>';
+
+    content.querySelectorAll('[data-view]').forEach(b => b.onclick = () => {
+      const r = REPORTS.find(x => x.no === b.dataset.view);
+      P.openDialog({
+        title: '报表预览 · ' + r.no, width: 620, footer: '<button class="btn" data-close>关闭</button>',
+        body: `<div class="kv">
+          <div class="item"><span class="k">报表编号</span><span class="v mono">${r.no}</span></div>
+          <div class="item"><span class="k">报表类型</span><span class="v">${r.type}</span></div>
+          <div class="item"><span class="k">统计周期</span><span class="v">${r.period}</span></div>
+          <div class="item"><span class="k">统计维度</span><span class="v">${r.dim}</span></div>
+          <div class="item"><span class="k">统计开始</span><span class="v">${r.from}</span></div>
+          <div class="item"><span class="k">统计结束</span><span class="v">${r.to}</span></div>
+          <div class="item"><span class="k">生成时间</span><span class="v">${r.at}</span></div>
+          <div class="item"><span class="k">故障次数合计</span><span class="v">${num(TOTAL)} 条</span></div>
+        </div>
+        <div class="hint mt12">报表数据取统计周期内的告警记录，按所选维度分层汇总，并附分类统计表。</div>`
+      });
+    });
+  }
+
+  content.querySelectorAll('#segPeriod button').forEach(b => b.onclick = () => { period = b.dataset.p; render(); });
+  content.querySelector('#fDim').onchange = e => { dim = e.target.value; render(); };
+  content.querySelectorAll('[data-ct]').forEach(b => b.onclick = () => { clsTab = b.dataset.ct; render(); });
+  content.querySelector('#btnGen').onclick = () => {
+    const rg2 = rangeOf(period);
+    generated = '2026-10-28 21:58:40';
+    REPORTS.unshift({ no: 'RP20261028' + String(REPORTS.length + 4).padStart(3, '0'), period, dim, from: rg2[0], to: rg2[1], type: '汇总报表', at: generated });
+    render(); P.toast('已生成「' + dim + '」维度汇总报表与分类统计表');
+  };
+  content.querySelector('#btnQuery').onclick = () => { renderReports(); P.toast('查询完成'); };
+  content.querySelector('#btnQueryReset').onclick = () => {
+    content.querySelector('#qPeriod').value = '全部';
+    content.querySelector('#qType').value = '全部';
+    renderReports();
+  };
+  renderReports();
+}
+
+render();
+</script>
+</body>
+</html>

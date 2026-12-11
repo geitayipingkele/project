@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>告警监控 - SPLC载波通信网络管理系统</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="app.css">
+<style>
+  .view-tabs{display:flex;border-bottom:1px solid #ebeef5}.view-tabs button{border:0;background:none;padding:10px 20px;color:#606266;cursor:pointer;border-bottom:2px solid transparent}.view-tabs button.on{color:#2159fc;border-bottom-color:#2159fc}.count{display:inline-block;margin-left:6px;padding:0 6px;border-radius:9px;background:#eef2f8;color:#606266;font-size:11px}.view-tabs button.on .count{background:#e9efff;color:#2159fc}
+  .stat-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.stat-card{border:1px solid #ebeef5;border-radius:4px;padding:13px 15px}.stat-card .v{font-size:22px;color:#1f2329;margin-top:6px}.stat-card .k{color:#909399}
+  .section-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+  .tb tr.result-match td{background:var(--primary-9)}
+  .column-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  /* 分区卡片与描述列表：对齐现网告警详情 */
+  .al-filter-form{display:flex;flex-direction:column;gap:12px}
+  .al-filter-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px}
+  .al-filter-actions{display:flex;align-items:center;gap:8px;margin-left:auto}
+  .overlay .dialog{max-width:calc(100vw - 32px)}
+  .al-sec{border:1px solid #dfe3f0;border-radius:4px;padding:14px 16px;margin-bottom:12px;background:#fff}
+  .al-sec:last-child{margin-bottom:0}
+  .al-sec-title{position:relative;font-size:13px;font-weight:600;color:#1a1b33;padding-left:10px;margin-bottom:10px}
+  .al-sec-title::before{content://;position:absolute;left:0;top:2px;width:3px;height:13px;border-radius:2px;background:linear-gradient(#7f8dff,#4d6dff)}
+  .al-desc{border:1px solid #ebeef5;border-radius:4px;overflow:hidden;background:#f9f9ff}
+  .al-desc table{width:100%;border-collapse:collapse;table-layout:fixed}
+  .al-desc th,.al-desc td{padding:7px 10px;font-size:12px;line-height:20px;border-right:1px solid #ebeef5;border-bottom:1px solid #ebeef5;vertical-align:top;word-break:normal;overflow-wrap:anywhere}
+  .al-desc th{width:108px;background:#eef1ff;color:#6a6f93;font-weight:400;text-align:left}
+  .al-desc td{color:#1f2c4c;font-weight:500;background:#fff}
+  .al-desc tr:last-child th,.al-desc tr:last-child td{border-bottom:0}
+  .al-desc tr>*:last-child{border-right:0}
+  .al-task{color:var(--primary);text-decoration:none;border-bottom:1px dashed rgba(33,89,252,.45)}
+  .al-task:hover{border-bottom-style:solid}
+  .al-link::after{content:/↗/;font-size:11px;line-height:1;opacity:.75}
+  .al-form{display:flex;flex-direction:column;gap:16px}
+  .al-row{display:flex;align-items:flex-start}
+  .al-lbl{flex:0 0 100px;font-size:13px;color:#333;line-height:32px}
+  .al-ctl{flex:1;min-width:0}
+  .al-radio{display:flex;flex-wrap:wrap;gap:8px 24px;min-height:32px;align-items:center}
+  .al-radio label{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:#606266;cursor:pointer}
+  .al-radio label:has(input:checked){color:var(--primary)}
+  .al-radio input{margin:0;accent-color:var(--primary)}
+  .al-textarea{position:relative}
+  .al-textarea textarea{width:100%;min-height:112px;padding:8px 12px 22px;border:1px solid #dcdfe6;border-radius:4px;font-family:inherit;font-size:13px;line-height:20px;color:#606266;resize:vertical;outline:none}
+  .al-textarea textarea:focus{border-color:var(--primary)}
+  .al-count{position:absolute;right:10px;bottom:8px;font-size:12px;color:#909399}
+  .al-err{display:none;margin-top:5px;font-size:12px;color:var(--danger)}
+  .al-row.invalid .al-err{display:block}
+  .al-row.invalid .al-textarea textarea{border-color:var(--danger)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="app.js"></script>
+<script src="fault-prototype.js"></script>
+<script src="patrol-model.js"></script>
+<script>
+const content=P.renderShell({top:'alarm',sub:'告警监控',tabs:[{label:'首页'},{label:'告警监控',on:true}]});
+const levels={紧急:'tag-critical',重要:'tag-major',次要:'tag-minor',提示:'tag-warning'};
+const periods=['今日','近 7 日','近 30 日','全部'];
+const resultModes=[['compression','压缩结果'],['display','显示过滤结果']];
+const disposalReasons=['调试告警','检修告警','故障告警','其他'];
+const commonColumns=[
+  ['device','告警设备'],['station','所属台区终端'],['unit','所属单位'],['description','告警内容'],
+  ['type','告警类型'],['severity','告警等级'],['process','处理状态'],['location','安装位置'],
+  ['time','首次告警时间'],['last','最后告警时间'],['repeat','压缩次数']
+];
+const optionalColumns=[
+  ['peid','物联标识码'],['node','节点标识'],['hierarchy','节点层级']
+];
+const clearColumns=[['clearMethod','清除方式'],['clearTime','清除时间'],['clearBy','清除人']];
+const pageSize=20;
+let view='active', levelFilter='', filters={}, advanced=false, page=1;
+let shownColumns=commonColumns.map(([key])=>key);
+let statPeriod='今日', resultMode='compression', selectedResult=null;
+
+const esc=value=>FP.esc(value==null||value===''?'—':value);
+const labelOptions=(choices,value)=>choices.map(choice=>
+  `<option value="${FP.esc(choice)}" ${choice===value?'selected':''}>${FP.esc(choice||'全部')}</option>`
+).join('');
+
+function allAlarms(){return [...FP.state.alarms.active,...FP.state.alarms.history];}
+function boardRows(){return FP.state.alarms[view];}
+function findAlarm(id){return allAlarms().find(alarm=>alarm.id===id);}
+function taskOf(alarm){
+  if(alarm.taskId&&alarm.taskName) return {id:alarm.taskId,name:alarm.taskName};
+  let runId=alarm.detectionRun||'';
+  if(!runId&&alarm.qualityLink){const hit=/[?&]run=([^&]+)/.exec(alarm.qualityLink);if(hit) runId=decodeURIComponent(hit[1]);}
+  if(!runId&&alarm.recoveryLink){const hit=/[?&]run=([^&]+)/.exec(alarm.recoveryLink);if(hit) runId=decodeURIComponent(hit[1]);}
+  const run=runId&&window.PM?PM.getRun(runId):null;
+  return run?{id:run.taskId,name:run.taskName}:null;
+}
+function alarmTypeText(alarm){
+  if(alarm.processReason) return alarm.processReason;
+  return '故障告警';
+}
+function reasonText(alarm){
+  if(alarm.reason) return alarm.reason;
+  if(alarm.type==='通信质量劣化') return `综合等级由 ${alarm.beforeGrade||'—'} 降至 ${alarm.triggerGrade||'—'}`;
+  if(alarm.type==='长期离线') return alarm.detectionThreshold?'连续离线达到 '+alarm.detectionThreshold:'连续离线达到检测阈值';
+  return '—';
+}
+function sourceText(alarm,task){
+  if(alarm.type==='节点离线') return alarm.role==='CCO'?'终端上报':'系统监控';
+  if(task) return task.name;
+  return alarm.source||'—';
+}
+function taskLink(task,text){
+  return `<a class="al-task" href="patrol.html?view=records&task=${encodeURIComponent(task.id)}" target="_blank" rel="noopener">${esc(text||task.name)}</a>`;
+}
+function clearMethodText(method){
+  if(!method) return '';
+  return method==='人工处置'?'手动清除':'自动清除';
+}
+function severityTag(alarm){return `<span class="tag ${levels[alarm.severity]||'tag-gray'}">${esc(alarm.severity)}</span>`;}
+function alarmStatus(alarm){
+  return alarm.status==='已清除'?'<span class="tag tag-gray">已清除</span>':'<span class="tag tag-blue">活动</span>';
+}
+
+function alarmFields(alarm){
+  const sample=alarm.device==='智能电表-001'||alarm.device==='载波终端-001';
+  const defaultType=alarm.meter?'智能电表':alarm.device?.startsWith('载波终端')?'台区终端':'';
+  const eventCodes={'停电':'devicePowerOff','通信质量劣化':'qualityDegrade','节点离线':'topoDeviceOffline'};
+  return {
+    ...alarm,
+    station:alarm.ccoDeviceName||(sample?'科城示例台区终端':''),
+    unit:alarm.unit||(sample?'广州供电局':''),
+    terminalType:alarm.productType||defaultType,
+    location:alarm.stationLineName||(sample?'科城示例台区':''),
+    type:alarm.eventType||eventCodes[alarm.type]||alarm.type,
+    description:alarm.alarmDesc||alarm.reason||alarm.type,
+    peid:alarm.plcDeviceSn||alarm.peid,
+    hierarchy:alarm.nodeHierarchy,
+    processTime:alarm.processTime||(alarm.clearMethod==='人工处置'?alarm.clearTime:''),
+    time:alarm.first,
+    clearBy:alarm.clearBy||(alarm.clearMethod==='人工处置'?alarm.operator:alarm.node||alarm.meter||alarm.device)
+  };
+}
+
+function queriedRows(){
+  return boardRows().map(alarmFields).filter(fields=>{
+    if(filters.alarmId&&fields.id!==filters.alarmId) return false;
+    for(const key of ['device','station','unit']){
+      if(filters[key]&&!fields[key]?.toLowerCase().includes(filters[key].toLowerCase())) return false;
+    }
+    if(filters.process&&fields.process!==filters.process) return false;
+    if(filters.terminalType&&fields.terminalType!==filters.terminalType) return false;
+    const date=fields.time?.slice(0,10);
+    return (!filters.from||date>=filters.from)&&(!filters.to||date<=filters.to);
+  });
+}
+
+function render(){
+  content.innerHTML=`<div class="panel">
+    <div class="view-tabs">
+      <button data-view="active" class="${view==='active'?'on':''}">活动告警<span class="count">${FP.state.alarms.active.length}</span></button>
+      <button data-view="history" class="${view==='history'?'on':''}">历史告警<span class="count">${FP.state.alarms.history.length}</span></button>
+      <button data-view="stats" class="${view==='stats'?'on':''}">告警统计</button>
+    </div>
+    ${view==='stats'?renderStatistics():renderBoard()}
+  </div>`;
+  content.querySelectorAll('[data-view]').forEach(button=>button.onclick=()=>{
+    if(view===button.dataset.view) return;
+    view=button.dataset.view;
+    levelFilter='';
+    page=1;
+    render();
+  });
+  if(view==='stats') bindStatistics();
+  else bindBoard();
+}
+
+
+function renderFilters(rows){
+  const terminalTypes=['',...new Set(allAlarms().map(alarm=>alarmFields(alarm).terminalType).filter(Boolean))];
+  const fields=[['device','告警设备名称'],['station','所属台区终端名称'],['unit','所属单位']];
+  return `
+    <div class="seg mt12" role="group" aria-label="告警等级">
+      ${['',...Object.keys(levels)].map(level=>{
+        const count=level?rows.filter(row=>row.severity===level).length:rows.length;
+        return `<button type="button" data-level="${level}" class="${level===levelFilter?'on':''}" aria-pressed="${level===levelFilter}">${level||'全部'}<span class="count">${count}</span></button>`;
+      }).join('')}
+    </div>
+    <form id="alarmFilters" class="al-filter-form mt12">
+      <div class="al-filter-row">
+        ${filters.alarmId?`<div class="field"><label for="search-alarmId">告警 ID</label>
+          <input class="input" id="search-alarmId" value="${FP.esc(filters.alarmId)}" readonly></div>`:''}
+        ${fields.map(([key,label])=>`<div class="field">
+          <label for="search-${key}">${label}</label><input class="input" id="search-${key}" name="${key}" value="${FP.esc(filters[key]||'')}">
+        </div>`).join('')}
+        <div class="field"><label for="search-process">处理状态</label>
+          <select class="select" id="search-process" name="process">${labelOptions(['','待处理','已处理'],filters.process)}</select></div>
+        <div class="field"><label for="search-terminal">终端类型</label>
+          <select class="select" id="search-terminal" name="terminalType">${labelOptions(terminalTypes,filters.terminalType)}</select></div>
+        <div class="al-filter-actions">
+          <button class="btn btn-primary" type="submit">查询</button>
+          <button class="btn" id="resetFilters" type="button">重置</button>
+          <button class="btn" id="advancedFilters" type="button" aria-expanded="${advanced}">高级筛选</button>
+          <button class="btn" id="chooseColumns" type="button">自定义列</button>
+        </div>
+      </div>
+      ${advanced?`<div class="al-filter-row" aria-label="首次告警时间区间">
+        <div class="field"><label for="search-from">首次告警时间起</label>
+          <input class="input" type="date" name="from" id="search-from" value="${FP.esc(filters.from||'')}"></div>
+        <div class="field"><label for="search-to">首次告警时间止</label>
+          <input class="input" type="date" name="to" id="search-to" value="${FP.esc(filters.to||'')}"></div>
+      </div>`:''}
+    </form>`;
+}
+
+function renderBoard(){
+  const candidates=queriedRows();
+  const rows=levelFilter?candidates.filter(row=>row.severity===levelFilter):candidates;
+  const columns=[...[...commonColumns,...optionalColumns].filter(([key])=>shownColumns.includes(key)),
+    ...(view==='history'?clearColumns:[])];
+  const totalPages=Math.max(1,Math.ceil(rows.length/pageSize));
+  const currentPage=Math.min(page,totalPages);
+  const visibleRows=rows.slice((currentPage-1)*pageSize,currentPage*pageSize);
+  return `
+    ${renderFilters(candidates)}
+    <div class="table-wrap mt12"><table class="tb">
+      <thead><tr>${columns.map(([,label])=>`<th scope="col">${label}</th>`).join('')}<th scope="col">操作</th></tr></thead>
+      <tbody>${visibleRows.length?visibleRows.map(row=>renderAlarmRow(row,columns)).join(''):
+        `<tr><td colspan="${columns.length+1}" class="empty">暂无符合条件的告警</td></tr>`}</tbody>
+    </table></div>
+    <div class="pager"><span>共 ${rows.length} 条</span>
+      <button class="btn btn-sm" data-page="${currentPage-1}" ${currentPage<=1?'disabled':''}>上一页</button>
+      <span>${currentPage} / ${totalPages}</span>
+      <button class="btn btn-sm" data-page="${currentPage+1}" ${currentPage>=totalPages?'disabled':''}>下一页</button>
+    </div>`;
+}
+
+function renderAlarmRow(row,columns){
+  const id=FP.esc(row.id);
+  const cell=key=>{
+    if(key==='severity') return severityTag(row);
+    if(key==='repeat') return row.repeat>0
+      ?`<button class="btn-text" data-detail="${id}" aria-label="查看 ${row.repeat} 次压缩明细">${row.repeat} 次</button>`
+      :String(row.repeat||0);
+    if(key==='clearMethod') return esc(clearMethodText(row.clearMethod));
+    return esc(row[key]);
+  };
+  return `<tr data-alarm-row="${id}">
+    ${columns.map(([key])=>`<td>${cell(key)}</td>`).join('')}
+    <td><button class="btn-text" data-detail="${id}">详情</button>
+      ${view==='active'&&row.process==='待处理'?`<button class="btn-text" data-deal="${id}">处置</button>`:''}
+    </td></tr>`;
+}
+
+function saveFilters(form){
+  const current=Object.fromEntries([...new FormData(form)].map(([key,value])=>[key,value.trim()]));
+  const candidate={...filters,...current};
+  if(candidate.from&&candidate.to&&candidate.from>candidate.to){
+    P.toast('开始日期须早于或等于结束日期','warn');
+    return false;
+  }
+  filters=candidate;
+  return true;
+}
+
+function bindBoard(){
+  const form=content.querySelector('#alarmFilters');
+  form.onsubmit=event=>{
+    event.preventDefault();
+    if(saveFilters(form)){page=1;render();}
+  };
+  content.querySelector('#resetFilters').onclick=()=>{filters={};levelFilter='';page=1;render();};
+  content.querySelector('#advancedFilters').onclick=()=>{
+    if(saveFilters(form)){advanced=!advanced;page=1;render();}
+  };
+  content.querySelector('#chooseColumns').onclick=chooseColumns;
+  content.querySelectorAll('[data-level]').forEach(button=>button.onclick=()=>{
+    if(!saveFilters(form)) return;
+    levelFilter=button.dataset.level;
+    page=1;
+    render();
+  });
+  content.querySelectorAll('[data-page]').forEach(button=>button.onclick=()=>{page=Number(button.dataset.page);render();});
+  content.querySelectorAll('[data-detail]').forEach(button=>button.onclick=()=>showDetail(button.dataset.detail));
+  content.querySelectorAll('[data-deal]').forEach(button=>button.onclick=()=>deal(button.dataset.deal));
+}
+
+function chooseColumns(){
+  P.openDialog({title:'自定义列',width:460,
+    body:`<div class="column-choices">${[...commonColumns,...optionalColumns].map(([key,label])=>`
+      <label><input type="checkbox" name="column" value="${key}" ${shownColumns.includes(key)?'checked':''}> ${label}</label>
+    `).join('')}</div>`,
+    onOk:dialog=>{
+      const columns=[...dialog.querySelectorAll('[name=column]:checked')].map(input=>input.value);
+      if(!columns.length){P.toast('请至少选择一个字段','warn');return false;}
+      shownColumns=columns;
+      render();
+    }
+  });
+}
+
+function inStatPeriod(time){
+  if(statPeriod==='全部') return true;
+  const now=new Date(FP.stamp().slice(0,10)+'T23:59:59.999');
+  const from=new Date(now);
+  from.setDate(from.getDate()-[0,6,29][periods.indexOf(statPeriod)]);
+  from.setHours(0,0,0,0);
+  const date=new Date(String(time).replace(' ','T'));
+  return date>=from&&date<=now;
+}
+
+function compressionRows(){
+  return allAlarms().flatMap(alarm=>{
+    const repeats=(alarm.sources||[]).slice(1).filter(source=>inStatPeriod(source.time));
+    return repeats.length?[{alarm,repeatCount:repeats.length,sortTime:repeats.map(source=>source.time).sort().at(-1)}]:[];
+  }).sort((left,right)=>right.sortTime.localeCompare(left.sortTime));
+}
+
+function renderStatistics(){
+  const all=allAlarms();
+  const before=all.reduce((total,alarm)=>total+(alarm.sources||[]).filter(source=>inStatPeriod(source.time)).length,0);
+  const after=all.filter(alarm=>inStatPeriod(alarm.first)).length;
+  const cards=[['压缩前条数',before],['压缩后条数',after],
+    ['压缩比',before?(after/before*100).toFixed(2)+'%':'—'],['活动告警数',FP.state.alarms.active.length]];
+  return `
+    <div class="toolbar mt12"><label for="statPeriod">统计及明细时段</label>
+      <select class="select" id="statPeriod">${labelOptions(periods,statPeriod)}</select></div>
+    <div class="stat-cards mt12">${cards.map(([label,value])=>`
+      <div class="stat-card"><div class="k">${label}</div><div class="v">${value}</div></div>`).join('')}</div>
+    <div class="seg mt12" role="group" aria-label="告警统计明细">
+      ${resultModes.map(([mode,label])=>`<button class="${mode===resultMode?'on':''}" aria-pressed="${mode===resultMode}" data-result-mode="${mode}">${label}</button>`).join('')}
+    </div>
+    ${renderResultTable()}`;
+}
+
+function renderResultTable(){
+  const compression=resultMode==='compression';
+  const headings=compression
+    ?['代表告警编号','设备 / 节点','告警类型','首次告警时间','最后告警时间','本时段压缩次数','关联告警状态']
+    :['来源上报编号','设备 / 节点','告警类型','告警等级','发生时间','命中规则','原因'];
+  const rows=compression?compressionRows().map(({alarm,repeatCount})=>{
+    const id=FP.esc(alarm.id);
+    const link=`<button class="btn-text mono" data-result-detail="${id}">${id}</button>`;
+    const cells=[link,deviceLabel(alarm),esc(alarm.type),esc(alarm.first),esc(alarm.last),repeatCount,alarmStatus(alarm)];
+    return `<tr data-result-alarm="${id}" class="${selectedResult===alarm.id?'result-match':''}">${renderCells(cells)}</tr>`;
+  }):FP.state.displayFilterResults.filter(record=>inStatPeriod(record.time))
+    .sort((a,b)=>b.time.localeCompare(a.time)).map(record=>{
+      const cells=[esc(record.id),deviceLabel(record),esc(record.type),severityTag(record),
+        esc(record.time),esc(record.rule),esc(record.reason)];
+      return `<tr>${renderCells(cells)}</tr>`;
+    });
+  return `<div class="table-wrap mt12"><table class="tb">
+    <thead><tr>${headings.map(label=>`<th scope="col">${label}</th>`).join('')}</tr></thead>
+    <tbody>${rows.length?rows.join(''):
+      `<tr><td colspan="${headings.length}" class="empty">${compression?'该时段暂无压缩结果':'该时段暂无显示过滤记录'}</td></tr>`}</tbody>
+  </table></div>`;
+}
+
+function deviceLabel(record){return esc([record.device,record.node].filter(Boolean).join(' · '));}
+function renderCells(cells){return cells.map(cell=>`<td>${cell}</td>`).join('');}
+
+function bindStatistics(){
+  content.querySelector('#statPeriod').onchange=event=>{statPeriod=event.target.value;selectedResult=null;render();};
+  content.querySelectorAll('[data-result-mode]').forEach(button=>button.onclick=()=>{
+    resultMode=button.dataset.resultMode;
+    selectedResult=null;
+    render();
+    content.querySelector(`[data-result-mode="${resultMode}"]`).focus();
+  });
+  content.querySelectorAll('[data-result-detail]').forEach(button=>button.onclick=()=>showDetail(button.dataset.resultDetail));
+}
+
+function openCompressionResult(alarmId){
+  view='stats';
+  resultMode='compression';
+  selectedResult=alarmId;
+  if(!compressionRows().some(row=>row.alarm.id===alarmId)) statPeriod='全部';
+  render();
+  content.querySelector('.result-match [data-result-detail]')?.focus();
+}
+
+
+function showHistory(message){
+  view='history';
+  filters={};
+  levelFilter='';
+  page=1;
+  render();
+  P.toast(message);
+}
+
+function descTable(entries,perRow=2){
+  const value=item=>{
+    if(item[1]===undefined||item[1]===null||item[1]==='') return '—';
+    if(typeof item[1]==='object'&&item[1].html!==undefined) return item[1].html;
+    return esc(item[1]);
+  };
+  const rows=[];
+  for(let i=0;i<entries.length;i+=perRow){
+    const slice=entries.slice(i,i+perRow);
+    const cells=slice.map(item=>`<th>${esc(item[0])}</th><td>${value(item)}</td>`);
+    if(slice.length<perRow) cells.push(`<td colspan="${(perRow-slice.length)*2}"></td>`);
+    rows.push(`<tr>${cells.join('')}</tr>`);
+  }
+  return `<div class="al-desc"><table>${rows.join('')}</table></div>`;
+}
+
+function renderSourceDetails(alarm){
+  const sources=alarm.sources||[];
+  const compressionLink=alarm.repeat>0?'<button class="btn-text" id="returnCompression">查看压缩结果</button>':'';
+  return `<section class="al-sec">
+    <div class="section-heading"><div class="al-sec-title" style="margin-bottom:0">告警明细</div>${compressionLink}</div>
+    <div class="table-wrap" style="margin-top:10px"><table class="tb">
+      <thead><tr><th>告警编号</th><th>发生时间</th><th>归并结果</th></tr></thead>
+      <tbody>${sources.map((source,index)=>`<tr>${renderCells([
+        esc(source.id),esc(source.time),index?'归并入首笔告警':'首笔上报'
+      ])}</tr>`).join('')}</tbody>
+    </table></div>
+  </section>`;
+}
+
+function showDetail(id){
+  const alarm=findAlarm(id);
+  if(!alarm) return;
+  const fields=alarmFields(alarm);
+  const task=taskOf(alarm);
+  const base=[
+    ['告警 ID',alarm.id],['处理状态',alarm.process],['终端类型',fields.terminalType],['首次告警时间',alarm.first],
+    ['告警设备',alarm.device],['告警名称',alarm.type],['告警类型',alarmTypeText(alarm)],['告警等级',alarm.severity],['节点标识',alarm.node],
+    ['安全分区',alarm.zone],['告警内容',fields.description],
+    ['告警原因',reasonText(alarm)],
+    ['告警来源',task?{html:taskLink(task)}:sourceText(alarm,task)],['安装位置',fields.location],
+    ['告警状态',alarm.status],['最后告警时间',alarm.last],['压缩次数',alarm.repeat||0]
+  ];
+  if(alarm.report) base.push(['上报信息',alarm.report]);
+  if(alarm.path) base.push([alarm.channelParent?'检测信道':'实际路径',alarm.path],['劣化前等级',alarm.beforeGrade],['触发等级',alarm.triggerGrade],['恢复等级',alarm.recoverGrade]);
+  if(alarm.detectionThreshold) base.push(['检测阈值',alarm.detectionThreshold]);
+  const clearInfo=[
+    ['清除方式',clearMethodText(alarm.clearMethod)],
+    ['清除时间',alarm.clearTime],
+    ['清除人',task&&alarm.clearMethod&&alarm.clearMethod!=='人工处置'?{html:taskLink(task)}:fields.clearBy],
+    ['清除说明',alarm.remark]
+  ];
+  const details=P.openDialog({title:'告警详情',width:960,footer:false,
+    body:`<section class="al-sec"><div class="al-sec-title">告警详情</div>${descTable(base,2)}</section>
+    ${alarm.status==='已清除'?`<section class="al-sec"><div class="al-sec-title">清除记录</div>${descTable(clearInfo,2)}</section>`:''}
+    ${renderSourceDetails(alarm)}`
+  });
+  const returnButton=details.querySelector('#returnCompression');
+  if(returnButton) returnButton.onclick=()=>{details.remove();openCompressionResult(id);};
+}
+
+function deal(id){
+  const alarm=FP.state.alarms.active.find(row=>row.id===id);
+  if(!alarm) return;
+  const dialog=P.openDialog({title:'处置',width:600,
+    body:`<form class="al-form" onsubmit="return false">
+      <div class="al-row"><span class="al-lbl">告警类型：</span><div class="al-ctl">
+        <div class="al-radio">${disposalReasons.map((reason,index)=>
+          `<label><input type="radio" name="processReason" value="${reason}" ${index===0?'checked':''}>${reason}</label>`).join('')}</div>
+      </div></div>
+      <div class="al-row" id="rowRemark"><span class="al-lbl">处置说明：</span><div class="al-ctl">
+        <div class="al-textarea"><textarea id="remark" maxlength="500" rows="5" placeholder="请输入处置说明"></textarea><span class="al-count" id="remarkCount">0 / 500</span></div>
+        <div class="al-err">请填写处置说明</div>
+      </div></div>
+    </form>`,
+    onOk:wrap=>{
+      const reason=wrap.querySelector('[name=processReason]:checked')?.value||'调试告警';
+      const remark=wrap.querySelector('#remark').value.trim();
+      wrap.querySelector('#rowRemark').classList.toggle('invalid',!remark);
+      if(!remark){wrap.querySelector('#remark').focus();return false;}
+      const time=FP.stamp();
+      const cleared=FP.moveToHistory(id,{clearMethod:'人工处置',clearTime:time,processTime:time,
+        operator:'载**络**管**',processReason:reason,remark});
+      if(!cleared){P.toast('该告警已清除','warn');return false;}
+      showHistory('告警已处置并转入历史');
+    }});
+  const textarea=dialog.querySelector('#remark');
+  const counter=dialog.querySelector('#remarkCount');
+  textarea.oninput=()=>{
+    counter.textContent=textarea.value.length+' / 500';
+    if(textarea.value.trim()) dialog.querySelector('#rowRemark').classList.remove('invalid');
+  };
+}
+
+const query=new URLSearchParams(location.search);
+const alarmId=query.get('alarmId');
+const target=query.get('alarm');
+const linkedAlarm=findAlarm(alarmId||target);
+if(alarmId) filters.alarmId=alarmId;
+if(linkedAlarm?.status==='已清除') view='history';
+render();
+if(target&&!alarmId&&linkedAlarm) showDetail(target);
+</script>
+</body>
+</html>

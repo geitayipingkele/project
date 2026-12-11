@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>通信质量报表生成 - SPLC载波通信网络管理系统</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app"></div>
+<script src="app.js"></script>
+<script src="net-analysis.js"></script>
+<script>
+const content = P.renderShell({
+  top: 'net', sub: '通信质量报表生成',
+  tabs: [{ label: '首页' }, { label: '通信质量报表生成', on: true }]
+});
+
+const QNAME = {
+  Q1: '节点信道状态信息', Q2: '信号衰减', Q3: '信噪比', Q4: '运行状态',
+  Q5: '上行通信成功率', Q6: '下行通信成功率', Q7: '代理变更次数', Q8: '抄表成功率'
+};
+
+const QTOTAL = { 'T-01': 83.0, 'T-02': 78.4, 'T-03': 90.6, 'T-04': 66.2, 'T-05': 85.7 };
+const QS = [69.7, 75.2, 72.3, 83.3, 96.2, 95.6, 76.7, 95.1];
+
+/* 各台区的当前值：Q2 信号衰减 dB、Q3 信噪比 dB、Q5/Q6/Q8 百分比、Q7 次数 */
+const QNUM = {
+  'T-01': { Q2: 62.4, Q3: 21.6, Q5: 98.6, Q6: 98.2, Q7: 2, Q8: 97.8 },
+  'T-02': { Q2: 68.2, Q3: 18.4, Q5: 97.1, Q6: 96.6, Q7: 3, Q8: 95.9 },
+  'T-03': { Q2: 58.6, Q3: 24.8, Q5: 99.2, Q6: 98.9, Q7: 1, Q8: 98.6 },
+  'T-04': { Q2: 76.4, Q3: 12.6, Q5: 92.4, Q6: 91.2, Q7: 5, Q8: 88.6 },
+  'T-05': { Q2: 60.1, Q3: 22.4, Q5: 98.4, Q6: 98.0, Q7: 2, Q8: 97.1 }
+};
+
+const QMEAN = { Q2: 0.7, Q3: -0.6, Q5: -0.4, Q6: -0.4, Q7: 0.4, Q8: -0.5 };
+const PAT = [-0.6, -0.3, 0.2, -0.4, 0.1, 0.3, 0];
+const LABELS = ['10-22', '10-23', '10-24', '10-25', '10-26', '10-27', '10-28'];
+const TRENDABLE = ['Q5', 'Q6', 'Q3', 'Q2'];
+const UNIT = { Q2: 'dB', Q3: 'dB', Q5: '%', Q6: '%', Q7: '次', Q8: '%' };
+
+let term = null, from = '2026-10-22T00:00', to = '2026-10-28T23:59';
+let snap = null, loading = false, trendKey = 'Q5';
+
+const fmtT = v => v ? v.replace('T', ' ').slice(0, 16) : '—';
+const series = (key, id) => PAT.map(d => +(QNUM[id][key] + d).toFixed(1));
+
+function render() {
+  const invalid = from && to && from > to;
+  const dirty = snap && (!term || snap.term !== term.id || snap.from !== from || snap.to !== to);
+
+  content.innerHTML = `
+  <div class="panel">
+    <div class="toolbar">
+      ${NA.termField(term)}
+      <div class="field" style="flex:0 0 auto">
+        <label>开始时间</label>
+        <input class="input" type="datetime-local" id="dFrom" value="${from}" style="min-width:186px;${invalid ? 'border-color:#f56c6c' : ''}">
+      </div>
+      <div class="field" style="flex:0 0 auto">
+        <label>结束时间</label>
+        <input class="input" type="datetime-local" id="dTo" value="${to}" style="min-width:186px;${invalid ? 'border-color:#f56c6c' : ''}">
+      </div>
+      <div class="field" style="flex:0 0 auto">
+        <button class="btn btn-sm" data-range="7">近 7 天</button>
+        <button class="btn btn-sm" data-range="30">近 30 天</button>
+      </div>
+      <span style="margin-left:auto"></span>
+      <button class="btn btn-primary" id="btnGen" ${(!term || invalid) ? 'disabled style="opacity:.5;cursor:not-allowed"' : ''}>生成报表</button>
+    </div>
+    ${invalid ? '<div class="hint mt8" style="color:#f56c6c">开始时间不能晚于结束时间，请调整后重新生成。</div>'
+      : '<div class="hint mt8">报表按「综合评分—指标摘要—关键指标趋势」组织，趋势区可切换指标，切换只影响图表与时序表。</div>'}
+  </div>
+
+  <div class="panel" style="margin-top:12px">
+    <div class="panel-head">通信质量报表<span class="sub">所选台区与时间范围的分析结果</span>
+      <span class="spacer"></span>${snap ? NA.demoTag() : ''}</div>
+    <div id="reportBox">${reportHtml(dirty)}</div>
+  </div>`;
+
+  NA.bindPick(content, t => { term = t; snap = null; render(); });
+  ['dFrom', 'dTo'].forEach(id => {
+    const el = content.querySelector('#' + id);
+    el.onchange = () => { if (id === 'dFrom') from = el.value; else to = el.value; render(); };
+  });
+  content.querySelectorAll('[data-range]').forEach(b => b.onclick = () => {
+    to = '2026-10-28T23:59';
+    from = b.dataset.range === '7' ? '2026-10-22T00:00' : '2026-09-29T00:00';
+    render();
+  });
+  const btn = content.querySelector('#btnGen');
+  if (btn) btn.onclick = () => {
+    if (!term) { P.toast('请先选择台区终端', 'warn'); return; }
+    if (from > to) { P.toast('开始时间不能晚于结束时间', 'warn'); return; }
+    loading = true; render();
+    setTimeout(() => {
+      loading = false; snap = { term: term.id, from: from, to: to, at: '2026-10-29 21:24:08' };
+      render(); P.toast('报表已生成');
+    }, 700);
+  };
+  const sel = content.querySelector('#trendSel');
+  if (sel) sel.onchange = () => { trendKey = sel.value; render(); };
+}
+
+function reportHtml(dirty) {
+  if (!term) return NA.stateBlock({ title: '请选择台区终端与分析时间范围', desc: '设定台区与起止时间后点击「生成报表」。' });
+  if (loading) return NA.loadingBlock('正在按所选台区与时间范围生成报表，请稍候');
+  if (!snap) return NA.stateBlock({ title: '尚未生成报表', desc: '当前筛选：' + P.esc(term.org) + ' · ' + fmtT(from) + ' 至 ' + fmtT(to) });
+
+  const t = NA.byId(snap.term);
+  const total = QTOTAL[snap.term];
+  const adj = total - 83.0;
+  const scores = QS.map(v => Math.max(0, Math.min(100, +(v + adj).toFixed(1))));
+  const num = QNUM[snap.term];
+  const trend = TRENDABLE.indexOf(trendKey) > -1 ? trendKey : 'Q5';
+
+  const rows = ['Q1', 'Q2', 'Q3', 'Q4', 'Q5', 'Q6', 'Q7', 'Q8'].map(id => {
+    let cur, mean, unit = UNIT[id] || '';
+    if (id === 'Q1') { cur = '一般'; mean = '一般'; }
+    else if (id === 'Q4') { cur = '在线 ' + t.online + ' / ' + t.total; mean = '—'; }
+    else {
+      cur = num[id]; mean = +(num[id] + QMEAN[id]).toFixed(1);
+      if (id === 'Q7') { cur = Math.round(cur); mean = Math.round(mean); }
+      else { cur = cur.toFixed(1); mean = mean.toFixed(1); }
+    }
+    return { id: id, name: QNAME[id], cur: cur, mean: mean, unit: unit, t: id === 'Q7' ? '2026-10-27 23:59' : '2026-10-28 21:15' };
+  });
+
+  return `
+    ${dirty ? `<div class="na-alert">&#9888; 当前筛选条件已变更，下方报表仍为上一次生成结果。<span class="spacer"></span><span class="tag tag-warning">与当前筛选条件不一致</span></div>` : ''}
+    ${NA.trace([
+      { k: '台区终端', v: t.name.length > 26 ? t.name.slice(0, 26) + '…' : t.name },
+      { k: '时间范围', v: fmtT(snap.from) + ' 至 ' + fmtT(snap.to) },
+      { k: '生成时间', v: snap.at },
+      { k: '物联标识码', v: t.code }
+    ])}
+
+    <div class="na-score" style="margin-bottom:6px">
+      <div class="sc">
+        <span class="num">${total.toFixed(1)}</span>
+        <span class="unit">分</span>
+        <span class="tag tag-blue">台区通信质量总分</span>
+      </div>
+      <div class="meta">
+        <div><i>子项数量</i>8 项（Q1—Q8）</div>
+        <div><i>聚合范围</i>台区及所属节点</div>
+        <div><i>在线节点</i>${t.online} / ${t.total}</div>
+        <div><i>所属单位</i>${t.org}</div>
+      </div>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:4px">
+      ${rows.map((r, i) => `<span class="tag tag-gray" style="height:24px">${r.id} ${r.name} <b style="margin-left:6px;color:#1f2329">${scores[i].toFixed(1)}</b></span>`).join('')}
+    </div>
+
+    <div class="sect-title">八项通信质量指标摘要</div>
+    <div class="table-wrap">
+      <table class="tb tb-fixed">
+        <thead><tr>
+          <th style="width:58px">编号</th><th style="width:180px">指标名称</th>
+          <th style="width:190px">当前值</th><th style="width:190px">区间均值</th><th>数据时间</th>
+        </tr></thead>
+        <tbody>
+          ${rows.map(r => `<tr>
+            <td class="mono" style="color:#909399">${r.id}</td>
+            <td>${r.name}</td>
+            <td style="font-variant-numeric:tabular-nums;color:#1f2329">${r.cur}${r.unit && r.cur !== '—' ? ' ' + r.unit : ''}</td>
+            <td style="font-variant-numeric:tabular-nums">${r.mean}${r.unit && r.mean !== '—' ? ' ' + r.unit : ''}</td>
+            <td class="nowrap">${r.t}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="sect-title">关键指标趋势<span class="sub" style="font-weight:400;color:#909399;font-size:12px">切换指标只改变图表与时序表</span></div>
+    <div class="toolbar" style="margin-bottom:10px">
+      <div class="field"><label>趋势指标</label>
+        <select class="select" id="trendSel" style="min-width:220px">
+          ${TRENDABLE.map(k => `<option value="${k}" ${k === trend ? 'selected' : ''}>${k} ${QNAME[k]}</option>`).join('')}
+        </select>
+      </div>
+      <span class="hint">纵轴单位为 ${UNIT[trend]}</span>
+    </div>
+    ${trend === 'Q2'
+      ? NA.stateBlock({ title: '该项无时序数据', desc: '信号衰减仅有当前快照值，未取得所选范围内的历史时序数据，摘要表仍展示当前值。' })
+      : `<div id="chartBox"></div>
+        <div class="table-wrap mt12">
+          <table class="tb">
+            <thead><tr><th>时间</th><th style="width:200px">${QNAME[trend]}（${UNIT[trend]}）</th><th style="width:160px">数据时间</th></tr></thead>
+            <tbody>${LABELS.map((l, i) => `<tr><td>2026-${l}</td>
+              <td style="font-variant-numeric:tabular-nums;color:#1f2329">${series(trend, snap.term)[i]}</td>
+              <td>2026-${l} 23:59</td></tr>`).join('')}</tbody>
+          </table>
+        </div>`}`;
+}
+
+const _render = render;
+render = function () {
+  _render();
+  if (snap && !loading && trendKey !== 'Q2') {
+    const box = content.querySelector('#chartBox');
+    if (box) {
+      const data = series(trendKey, snap.term);
+      const mn = Math.min.apply(null, data), mx = Math.max.apply(null, data);
+      const isPct = UNIT[trendKey] === '%';
+      NA.chart(box, {
+        labels: LABELS,
+        series: [{ name: QNAME[trendKey], color: '#2159fc', data: data, unit: UNIT[trendKey] }],
+        min: isPct ? Math.max(80, Math.floor(mn - 2)) : Math.floor(mn - 2),
+        max: isPct ? 100 : Math.ceil(mx + 2),
+        height: 220, area: true
+      });
+    }
+  }
+};
+
+render();
+</script>
+</body>
+</html>
