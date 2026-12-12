@@ -1,0 +1,566 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>注册拦截终端 · 物联网管理平台</title>
+<style>
+:root{color-scheme:light;--brand:#2464fc;--ink:#293541;--muted:#647387;--line:#dce3ec;--canvas:#f1f4f8;--head:#f1f4f8;--success:#15815c;--warning:#ae6d12;--danger:#c2433e}
+*{box-sizing:border-box}body{margin:0;font:14px/1.5 "Microsoft YaHei","PingFang SC",Arial,sans-serif;color:var(--ink);background:var(--canvas)}
+button,input,select,textarea{font:inherit}button{cursor:pointer}button:disabled{cursor:not-allowed}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #409eff;outline-offset:2px}
+.topbar{height:50px;display:flex;align-items:center;justify-content:space-between;background:#fff;border-bottom:1px solid var(--line);padding:0 20px;gap:16px}
+.brand,.operator,.side-title,.subitem,.filter,.controls,.pager,.modal-title,.section-title,.inline-field,.statusline,.detail-meta,.modal-foot,.actions,.menu-trigger{display:flex;align-items:center}
+.brand{gap:12px;font-size:21px;font-weight:650;letter-spacing:.6px}.brandmark{width:32px;height:32px;display:grid;place-items:center;background:var(--brand);border-radius:7px;color:white}
+.operator{gap:9px;color:#506579;font-size:13px}.avatar{width:27px;height:27px;border-radius:50%;background:#e4effc;color:#336fae;display:grid;place-items:center}
+.icon{width:17px;height:17px;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.shell{min-height:calc(100vh - 50px)}.tabbar{height:39px;background:#edf2f7;display:flex;align-items:flex-end;padding:0 12px;border-bottom:1px solid #d6e0eb}
+.tabbar span{background:#fff;height:31px;padding:5px 15px;border:1px solid #dbe3ec;border-bottom:0;border-radius:3px 3px 0 0;color:var(--brand);font-size:13px;display:inline-flex;align-items:center;gap:7px}.tabbar span:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--brand)}
+.main{min-width:0;padding:14px 16px 22px}
+.panel{min-width:0;background:#fff;border:1px solid #e2e8ef;border-radius:5px;box-shadow:0 2px 7px #22497005}
+.filters{padding:14px 20px;margin-bottom:14px}.filter{gap:8px;white-space:nowrap;color:#3c4f61;font-size:13px}
+.filter-main{display:flex;align-items:center;gap:14px;min-width:0}.filter-main .controls{flex:none;margin-left:auto}
+.basic-filters{--quick-filter-width:190px;display:flex;flex:1 1 0;min-width:0;gap:14px}
+.basic-filters>.filter{flex:0 0 var(--quick-filter-width);min-width:0}.basic-filters .filter :is(input,select){flex:1;width:0}
+.advanced-filters{margin-top:14px;padding:15px 16px 12px;border-radius:6px;background:#f1f3fd}
+.advanced-filter-fields{display:flex;flex-wrap:wrap;gap:14px 22px}.advanced-filter-fields>.filter{flex:0 1 245px;min-width:0}.advanced-filter-fields .filter :is(input,select){flex:1;width:0}
+.advanced-filter-fields>.time-filter{flex:0 1 475px;flex-wrap:wrap}.filter-range{display:flex;flex:1 1 300px;align-items:center;gap:4px;min-width:0;border:1px solid #ced9e5;border-radius:4px;background:white}
+.filter-range:focus-within{border-color:#409eff}.filter-range input{height:31px;border:0}.filter-range span{color:var(--muted)}
+.advanced-filter-footer{display:flex;justify-content:flex-end;margin-top:14px}.filter-collapse{height:29px;font-size:13px}.filter-collapse:after{content:"";width:5px;height:5px;margin-top:4px;border-top:1px solid;border-left:1px solid;transform:rotate(45deg)}
+input,select,textarea{background:white;color:var(--ink);border:1px solid #ced9e5;border-radius:4px;padding:6px 9px;min-width:0;width:100%;outline:none}
+input,select{height:33px}input:focus,select:focus,textarea:focus{border-color:#409eff}input::placeholder,textarea::placeholder{color:#95a2b0}
+.btn{border:1px solid #cad5e1;border-radius:4px;padding:0 13px;height:33px;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;color:#465b6e;background:#fff}.btn:hover{color:var(--brand);border-color:#8dbbf1;background:#f6faff}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:white}.btn.primary:hover{filter:brightness(.95)}.btn:disabled,.btn:disabled:hover{color:#a4afba;border-color:#dce2e9;background:#f5f7f9;filter:none}.btn.primary:disabled{background:#9fc5f2;color:white;border-color:#9fc5f2}
+.btn[aria-expanded="true"]{color:var(--brand);border-color:#c7d6fc;background:#edf1ff}
+.controls,.actions{gap:8px}.section-title:before{content:"";height:16px;width:3px;border-radius:3px;background:var(--brand);display:block}
+.text-btn{border:0;background:transparent;color:var(--brand);padding:2px 0;font-size:13px;white-space:nowrap}.text-btn:hover{text-decoration:underline}
+.table-area{overflow:auto;margin:16px 16px 0;border:1px solid var(--line);border-radius:3px}table{border-collapse:separate;border-spacing:0;table-layout:fixed;width:100%;min-width:1370px;font-size:13px}
+th,td{text-align:left;padding:10px 9px;overflow-wrap:anywhere;border-bottom:1px solid #e5eaf0}th{background:var(--head);color:#495d70;font-weight:600;height:42px;white-space:nowrap}td{height:52px;color:#364b60}tbody tr:last-child td{border-bottom:none}tbody tr:hover td{background:#f5f9ff}
+td:last-child,th:last-child{position:sticky;right:0;background:white;box-shadow:-2px 0 3px #2140620d}th:last-child{background:var(--head)}.table-id,.when{font-family:"Segoe UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}.when{white-space:normal}.cell-actions{display:flex;flex-wrap:wrap;gap:2px 9px}
+tbody tr:nth-child(even) td{background:#f9fbfd}tbody tr:hover td{background:#f0f6ff}.status{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.status:before{content:"";width:6px;height:6px;background:currentColor;border-radius:50%}.status.pending{color:var(--warning)}.status.done{color:var(--success)}.statusline{gap:4px}.state-note{display:block;font-size:11px;line-height:1.35;color:var(--muted);margin-top:2px}.state-note.error,.negative{color:var(--danger)}.sort{font:inherit;color:inherit;padding:0;text-align:left;border:0;background:none}.sort span{color:var(--brand)}
+.pager{justify-content:flex-end;gap:9px;flex-wrap:wrap;padding:16px;color:var(--muted);font-size:13px}.pager select{width:88px}.page-btn{min-width:30px;height:29px;border:1px solid #d7e0ea;border-radius:3px;color:#526679;background:#fff}.page-btn[aria-current=page]{background:var(--brand);border-color:var(--brand);color:#fff}.page-btn:disabled{opacity:.45}.empty{text-align:center!important;color:var(--muted);padding:48px!important}
+.shade{position:fixed;inset:0;background:#17263969;display:flex;align-items:center;justify-content:center;padding:18px;z-index:9}.dialog{width:min(1030px,100%);max-height:calc(100dvh - 36px);display:flex;flex-direction:column;background:white;border-radius:6px;box-shadow:0 16px 60px #112d4a35;overflow:hidden}
+.modal-title{justify-content:space-between;border-bottom:1px solid var(--line);background:#f2f6fa;padding:13px 22px}.modal-title h2{font-size:17px;margin:0;font-weight:600}.close{border:none;background:transparent;color:#788a9c;font-size:25px;line-height:1;padding:0 3px}
+.modal-body{padding:15px 24px 19px;overflow:auto;overscroll-behavior:contain}.modal-foot{border-top:1px solid var(--line);padding:12px 22px;justify-content:flex-end;gap:10px}.modal-foot .btn{min-width:70px}
+.section-title{gap:8px;font-size:15px;margin:17px 0 12px;color:#25435f;font-weight:600}.section-title:before{height:14px}.form-section:first-child .section-title{margin-top:0}.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px 18px}.field{min-width:0}.field label{display:block;font-size:13px;color:#455b70;margin-bottom:4px}.required{color:#df504b;padding-right:3px}.inline-field{gap:5px}.inline-field .btn{padding:0 8px;font-size:12px}
+ input[readonly],input:disabled,select:disabled,textarea:disabled{background:#f4f6f9;border-color:#dce3eb;color:#637485;opacity:1;-webkit-text-fill-color:#637485}.field-error{font-size:12px;color:var(--danger);line-height:1.45;margin-top:4px}.invalid{border-color:#d3645e!important}
+ .config-title.section-title{margin:8px 0;border-bottom:1px solid #ececec;color:#103a8f;font-size:16px;font-weight:400}
+ .config-title:before{display:none}.config-toggle{display:flex;align-items:center;gap:3px;width:100%;padding:0 0 8px;border:0;background:transparent;color:inherit;text-align:left;line-height:23px}
+ .config-toggle:after,.interval-select:after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1px 1px 0;transform:rotate(45deg) translateY(-2px)}
+ .config-toggle[aria-expanded="true"]:after{transform:rotate(225deg) translate(-1px,-1px)}
+ .fields.config-fields{gap:18px 24px;margin-bottom:18px}
+ .config-fields .field-heading{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:8px;min-height:22px}
+ .config-fields .field label{display:flex;align-items:center;margin:0;color:#333;font-size:14px;font-weight:700;line-height:22px}
+ .field-help{display:inline-grid;place-items:center;width:12px;height:12px;margin-left:4px;border:1px solid #999;border-radius:50%;color:#999;font:10px/1 Arial,sans-serif;cursor:help;flex:none}
+ .config-fields input,.config-fields select{height:32px;border-color:#dcdfe6;padding:0 10px;color:#606266}
+ .config-fields input:not([readonly]):focus,.config-fields select:focus{border-color:#2159fc;outline:none}
+ .config-fields input::placeholder{color:#a8abb2}.config-fields .inline-field{gap:8px}
+ .interval-select{position:relative;flex:0 0 80px;color:#a8abb2}.interval-select:after{position:absolute;top:12px;right:12px;pointer-events:none}
+ .interval-select select{appearance:none;padding:0 27px 0 12px}
+ .note-input{position:relative}.note-input input{padding-right:63px}.note-count{position:absolute;right:8px;top:0;color:#909399;font-size:12px;line-height:32px;pointer-events:none}
+ .password-result{margin-right:4px;color:#606266;font-size:12px}.password-result [data-strength="弱"]{color:var(--danger)}.password-result [data-strength="中"]{color:var(--warning)}.password-result [data-strength="强"]{color:var(--success)}
+.feedback{margin:0 0 12px;background:#fff4f3;border:1px solid #f0c6c3;color:#a93831;border-radius:4px;padding:8px 11px;font-size:13px}.detail-meta{flex-wrap:wrap;gap:5px 24px;background:#f4f8fd;padding:10px 13px;border-radius:4px;font-size:13px;margin-bottom:13px}
+.detail-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 22px;margin:0 0 15px}.detail-grid dt{font-size:12px;color:#748498}.detail-grid dd{margin:3px 0 0;overflow-wrap:anywhere;color:#32495e}.case-note{font-size:13px;color:#536b80;margin:6px 0 0}.toast{position:fixed;z-index:15;top:22px;left:50%;transform:translateX(-50%);background:#f0f9f4;border:1px solid #b9dfc9;box-shadow:0 3px 12px #1b493919;color:#276745;padding:9px 18px;border-radius:5px}
+.sr{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}[hidden]{display:none!important}
+@media(max-width:1250px){.main{padding:12px 14px 16px}.fields{gap:10px 14px}}
+@media(max-width:760px){.topbar{height:49px;padding:0 12px}.brand{font-size:16px}.brandmark{width:27px;height:27px}.shell{display:block;min-height:calc(100vh - 49px)}.sidebar{display:none}.main{padding:0 8px 12px}.crumb{height:34px}.filters{padding:11px}.filter-main,.basic-filters{gap:9px}.basic-filters{--quick-filter-width:145px}.table-area{margin:9px 9px 0}.shade{padding:5px}.dialog{max-height:calc(100dvh - 10px)}.modal-body{padding:12px}.detail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.operator{font-size:12px}}
+@media(max-width:450px){.fields,.detail-grid{grid-template-columns:1fr}.filter{gap:5px}.filter-main .controls{gap:5px}.filter-main .btn{padding-inline:8px}.filter-main .btn svg{display:none}.advanced-filters{padding-inline:10px}.modal-foot{padding:9px}.pager{gap:6px}}
+</style>
+</head>
+<body>
+<svg hidden xmlns="http://www.w3.org/2000/svg"><defs>
+<symbol id="net" viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9m-4-11 8-4.5"/></symbol>
+<symbol id="layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/></symbol>
+<symbol id="user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></symbol>
+<symbol id="search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 5 5"/></symbol>
+</defs></svg>
+<header class="topbar"><div class="brand"><span class="brandmark"><svg class="icon" style="width:23px;height:23px"><use href="#net"/></svg></span>物联网管理平台</div><div class="operator"><span class="avatar"><svg class="icon"><use href="#user"/></svg></span>演示用户</div></header>
+<div class="shell"><nav class="tabbar" aria-label="当前页签"><span aria-current="page">注册拦截终端</span></nav>
+<main class="main">
+<form id="filterForm" class="panel filters">
+  <div class="filter-main">
+    <div class="basic-filters" id="basicFilters">
+      <label class="filter">设备ID<input name="deviceId" placeholder="请输入设备ID" autocomplete="off"></label>
+      <label class="filter">物联标识码<input name="esn" placeholder="请输入物联标识码" autocomplete="off"></label>
+      <label class="filter">终端名称<input name="name" placeholder="请输入终端名称" autocomplete="off"></label>
+      <label class="filter">所属单位<select name="unit"><option value="">全部</option></select></label>
+      <label class="filter">认证状态<select name="authStatus"><option value="">全部</option><option>已认证</option><option>未认证</option></select></label>
+    </div>
+    <div class="controls">
+      <button class="btn primary" type="submit"><svg class="icon"><use href="#search"/></svg>查询</button>
+      <button class="btn" type="button" id="clearFilters">重置</button>
+      <button class="btn" type="button" id="toggleAdvancedFilters" aria-expanded="false" aria-controls="advancedFilters">高级筛选</button>
+    </div>
+  </div>
+  <div class="advanced-filters" id="advancedFilters" hidden>
+    <div class="advanced-filter-fields" id="advancedFilterFields">
+      <label class="filter">接入节点<select name="node"><option value="">全部</option></select></label>
+      <label class="filter">数据来源<select name="source"><option value="">全部</option></select></label>
+      <label class="filter">启用/禁用<select name="state"><option value="">全部</option><option>启用</option><option>禁用</option><option>-</option><option>无状态标识</option></select></label>
+      <div class="filter time-filter" role="group" aria-labelledby="reportTimeLabel"><span id="reportTimeLabel">最近上报时间</span><div class="filter-range"><input type="datetime-local" step="1" name="reportedFrom" aria-label="最近上报开始时间"><span aria-hidden="true">至</span><input type="datetime-local" step="1" name="reportedTo" aria-label="最近上报结束时间"></div></div>
+    </div>
+    <div class="advanced-filter-footer"><button class="btn filter-collapse" type="button" id="collapseAdvancedFilters">收起</button></div>
+  </div>
+</form>
+<section class="panel">
+<div class="table-area"><table aria-label="注册拦截终端"><colgroup><col style="width:7.8%"><col style="width:8.8%"><col style="width:12%"><col style="width:8%"><col style="width:8.6%"><col style="width:6.8%"><col style="width:9.4%"><col style="width:7.7%"><col style="width:6.2%"><col style="width:6.3%"><col style="width:9.8%"><col style="width:8.6%"></colgroup><thead><tr><th>设备ID</th><th>物联标识码</th><th>终端名称</th><th>物模型</th><th>所属单位</th><th>接入节点</th><th>数据来源</th><th>终端接入类型</th><th>认证状态</th><th>启用/禁用</th><th id="sortTh" aria-sort="descending"><button class="sort" id="sortTime">最近上报时间 <span id="sortArrow">↓</span></button></th><th>操作</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="pager" id="pager"></div></section></main></div>
+<div id="overlay"></div><div class="toast" id="toast" role="status" hidden></div>
+<script>
+"use strict";
+const $ = (selector, root=document) => root.querySelector(selector);
+const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const STORAGE = "iot.registration.prototype.v1";
+const QUERY_ERROR = "数据查询失败，请点击【重新查询】重试。";
+const organizations = {
+  "ORG-E01":{name:"东辰运营中心",area:"东辰片区"},
+  "ORG-S02":{name:"南原运营中心",area:"南原片区"}
+};
+const modelCatalog = [
+  {id:"temp",name:"温湿度传感器",product:"环境感知终端",vendor:"V01",types:[["TH-120","环境采集终端","物联终端"],["TH-210","环境采集终端","物联终端"]]},
+  {id:"water",name:"水位监测仪",product:"水文监测终端",vendor:"V02",types:[["WL-320","水位采集终端","物联终端"],["WL-350","水位采集终端","物联终端"]]},
+  {id:"power",name:"电参量采集器",product:"电力监测终端",vendor:"V03",types:[["PM-601","电参量终端","物联终端"],["PM-620","电参量终端","物联终端"],["PM-880","融合终端","融合终端"]]},
+  {id:"video",name:"视频监控终端",product:"视频感知终端",vendor:"V04",types:[["VC-400","视频终端","视频终端"],["VC-800","视频终端","视频终端"]]}
+];
+const nodes = {
+  "ND-E01":{name:"东辰接入节点",zone:"安全三区",space:"东辰资源空间",protocols:["MQTT","CoAP"],
+    defaults:{config:"默认接入配置",username:"demo-east",password:"Mock-East!24",interval:"300",intervalUnit:"秒"}},
+  "ND-S02":{name:"南原接入节点",zone:"安全四区",space:"南原资源空间",protocols:["CoAP","MQTT"],
+    defaults:{config:"环境监测配置",username:"demo-south",password:"Mock-South!24",interval:"5",intervalUnit:"分"}}
+};
+const owners = {"ops.chen":["陈予","13800000001"],"ops.lin":["林禾","13800000002"]};
+const gateways = {"GW-E01":{name:"东辰环境网关",orgId:"ORG-E01",node:"ND-E01",state:"已投运"},"GW-S02":{name:"南原采集网关",orgId:"ORG-S02",node:"ND-S02",state:"调试"},"GW-OFF":{name:"南原检修网关",orgId:"ORG-S02",node:"ND-S02",state:"停运"}};
+const projects=["东辰环境监测","南原设备巡检","配电监测试点"];
+const sourceNames = {scan:"接口注册",component:"接入组件上报"};
+const accessTypeNames = ["网关","直连终端","虚拟网关","子终端"];
+const formAccessNames = ["网关设备","直连设备","虚拟网关","子设备"];
+const caption = {id:"终端ID",esn:"物联标识码",serial:"终端序列号",name:"终端名称",unit:"所属单位",area:"所属区域",project:"所属项目",product:"所属产品品类",type:"终端类型",model:"终端型号",channels:"通道数",access:"接入类型",method:"接入方式",master:"主站系统",config:"接入配置",node:"节点名称",zone:"安全分区",space:"资源空间",protocol:"通信方式",object:"监测对象",location:"安装位置",gateway:"所属网关",username:"用户名",password:"连接密码",interval:"活跃间隔",notes:"备注",ops:"运维单位",owner:"终端责任人账号",ownerName:"终端责任人名称",phone:"终端责任人电话",tags:"绑定标签"};
+const groups = [["基本信息",["esn","id","model","serial","name","unit","area","project","product","type","channels"]],["部署信息",["access","method","master","config","node","zone","space","protocol","object","location","gateway"]],["配置信息",["username","password","interval","notes"]],["运维信息",["ops","owner","ownerName","phone","tags"]]];
+const configHelp = {username:"终端连接使用的用户名。",password:"终端连接使用的密码。",interval:"填写活跃间隔并选择时间单位。"};
+const fieldsRequired=["esn","name","unit","project","product","type","model","access","method","config","node","protocol","object","location","interval"];
+const fixedFields=["esn","unit","area","product","type","method","node","zone","space","gateway","ownerName","phone"];
+function makeSeed(){
+  const cases=[
+    ["scan","video","东辰泵房视频终端","ordinary"],
+    ["api","temp","东辰一号环境探头","retry","GW-E01"],
+    ["mq","power","南原开闭所采集器","ordinary","GW-S02"],
+    ["scan","water","东辰河道水位终端","ledger"],
+    ["mq","temp","南原库房温湿度计","admission","GW-S02"],
+    ["api","water","东辰西站水位探头","conflict","GW-E01"],
+    ["scan","power","东辰配电监测终端","complete"],
+    ["api","temp","南原检修区温度探头","badGateway","GW-OFF"],
+    ["scan","water","东辰二号水位终端","disableSending"],
+    ["mq","power","南原站内电参量仪","disableFailure","GW-S02"],
+    ["api","temp","东辰泵房环境探头","complete","GW-E01"],
+    ["scan","video","东辰北门视频终端","saveFailure"],
+    ["scan","power","东辰泵站接入网关","ordinary","",0],
+    ["scan","power","南原站内虚拟网关","ordinary","",2,"ORG-S02"],
+    ["scan","temp","南原泵站环境探头","ordinary","GW-S02",3,"ORG-S02"],
+    ["mq","power","南原配电支路监测终端","disableSendFailure","GW-S02",3,"ORG-S02","2026-12-03 15:58:18"],
+    ["mq","power","东辰配电支路监测终端","enableFailure","GW-E01",3,"ORG-E01","2026-12-03 15:56:18",3118]
+  ];
+  const records=[],terminals={},admissions={};
+  cases.forEach(([source,model,name,scenario,gateway,accessType=1,orgId="ORG-E01",reportedAt,sequence],i)=>{
+    const key="ESN26"+String(sequence??3101+i),gw=gateways[gateway],node=gw?.node || "ND-E01",catalog=modelCatalog.find(m=>m.id===model);
+    const r={key,source,model,name,scenario,gateway:gateway||"",node:source==="api"?"":node,deviceId:source==="scan"?"":"DVC-"+(7102+i),vendor:catalog.vendor,reportAt:reportedAt||"2026-12-03 "+String(15-Math.floor(i/5)).padStart(2,"0")+":"+String(52-(i%5)*6).padStart(2,"0")+":18",done:false,state:"禁用",disabledByTask:true,effect:null,reason:"",retryEnable:false,attempts:0};
+    if(source==="scan"){r.report={orgId,accessType,project:projects[orgId==="ORG-S02"?1:0],object:model==="video"?"泵房出入口":"水工设施",location:model==="video"?"东辰泵房北侧":orgId==="ORG-S02"?"南原监测站":"东辰监测站",channels:model==="video"?"4":""};}
+    const relation=relationship(r);
+    if(scenario==="ledger") terminals[key]={relation,id:"TERM-L040",name,life:"运行"};
+    if(scenario==="admission") admissions[key]={relation,serial:"SN-AD105",ops:"南原运营中心",notes:"沿用已登记的准入资料"};
+    if(scenario==="conflict") terminals[key]={relation:"GW-S02",id:"TERM-C620",name,life:"调试"};
+    if(scenario==="disableSending"){r.state="-";r.disabledByTask=false;r.effect={action:"disable",due:Date.now()+85000,fail:false};}
+    if(scenario==="disableFailure"){r.state="-";r.disabledByTask=false;r.reason="禁用失败：南向服务未返回 ACK";r.effect={action:"disableRetry",due:Date.now()+95000,fail:false};}
+    if(scenario==="disableSendFailure"){r.state="-";r.disabledByTask=false;r.reason="禁用下发失败：未能发送至南向服务";}
+    if(scenario==="enableFailure"||scenario==="complete"){
+      r.done=true;r.attempts=1;r.retryEnable=scenario==="enableFailure";r.state=r.retryEnable?"禁用":"启用";r.reason=r.retryEnable?"启用失败：等待 ACK 超时":"";
+      const d=initialDraft(r,{});
+      Object.assign(d,resolved(r),{model:catalog.types[0][0],type:catalog.types[0][1]});
+      fillNodeDefaults(d,r,new Set());
+      r.saved={...d,password:d.password?"••••••":""};
+      r.result="已写入终端表";terminals[key]={relation,id:d.id,name,life:gw?"运行":"调试"};
+    }
+    records.push(r);
+  });
+  return {version:4,records,terminals,admissions};
+}
+function relationship(r){return r.gateway||r.node;}
+function sourceGroup(r){return r.source==="scan"?"scan":"component";}
+function organizationId(r){return r.source==="scan"?r.report?.orgId:gateways[r.gateway]?.orgId;}
+function accessTypeFor(r){return r.source==="scan"?r.report?.accessType:3;}
+function catalogFor(r){return modelCatalog.find(m=>m.id===r.model);}
+function modelOptions(r){
+  const modelName=catalogFor(r)?.name;
+  return modelCatalog.filter(m=>m.name===modelName).flatMap(m=>m.types);
+}
+function selectedModel(r,code){return modelOptions(r).find(([model])=>model===code);}
+function reportedTerminalId(r){return r.report?.id?.trim()||r.deviceId?.trim()||"";}
+function nodeFor(r){return nodes[r.node||gateways[r.gateway]?.node];}
+function initialDraft(r,admissions){
+  const admitted=admissions[r.key], reused=admitted?.relation===relationship(r)?admitted:{};
+  const org=organizations[organizationId(r)];
+  const d={esn:r.key,id:r.key,serial:reused.serial||"",name:r.name,unit:org?.name||"",area:org?.area||"",project:"",product:"",type:"",model:"",channels:"",access:formAccessNames[accessTypeFor(r)]||"",method:"",master:"",config:"",node:"",zone:"",space:"",protocol:"",object:"",location:"",gateway:"",username:"",password:"",interval:"",intervalUnit:"天",notes:reused.notes||"",ops:reused.ops||"",owner:"",ownerName:"",phone:"",tags:""};
+  const {orgId,accessType,access,...reported}=r.report??{};
+  Object.assign(d,reported);
+  d.id=reportedTerminalId(r)||r.key;
+  d.type=selectedModel(r,d.model)?.[1]||"";
+  d.method=accessMethod(d.access);
+  return d;
+}
+function resolved(r){
+  const model=catalogFor(r),product=modelCatalog.find(m=>m.name===model?.name && m.vendor===r.vendor);
+  const n=nodeFor(r);
+  return {product:product?.product||"",node:n?.name||"",zone:n?.zone||"",space:n?.space||"",gateway:gateways[r.gateway]?.name||""};
+}
+function fillNodeDefaults(d,r,edited){
+  const n=nodeFor(r);
+  if(!n)return;
+  for(const [key,value] of Object.entries(n.defaults)){
+    if(!edited.has(key)&&(r.report?.[key]==null||r.report[key]===""))d[key]=value;
+  }
+  if(!edited.has("protocol"))d.protocol=n.protocols.includes(r.report?.protocol)?r.report.protocol:n.protocols[0]||"";
+}
+function accessMethod(access){return {"子设备":"网关接入","网关设备":"网关接入","虚拟网关":"虚拟网关接入","直连设备":"直接接入"}[access]||"";}
+function loadStore(){
+  try{
+    const saved=JSON.parse(localStorage.getItem(STORAGE));
+    if(Array.isArray(saved?.records)){
+      if(saved.version===4)return saved;
+      if([1,2,3].includes(saved.version))return addNewSeedRecords(saved);
+    }
+  }catch{}
+  return makeSeed();
+}
+function addNewSeedRecords(saved){
+  if(saved.version===1){
+    for(const r of saved.records){
+      if(r.source!=="scan")continue;
+      const orgId=Object.keys(organizations).find(id=>organizations[id].name===r.unit);
+      const previousType=formAccessNames.indexOf(r.report?.access);
+      r.report={...r.report,orgId,accessType:previousType<0?1:previousType};
+    }
+  }
+  const seed=makeSeed();
+  const savedKeys=new Set(saved.records.map(r=>r.key));
+  const added=seed.records.filter(r=>!savedKeys.has(r.key));
+  const terminals={...saved.terminals},admissions={...saved.admissions};
+  for(const r of added){
+    if(seed.terminals[r.key])terminals[r.key]=seed.terminals[r.key];
+    if(seed.admissions[r.key])admissions[r.key]=seed.admissions[r.key];
+  }
+  return {...saved,version:seed.version,records:[...saved.records,...added],terminals,admissions};
+}
+let db=loadStore(), modal=null, selected=null, page=1, perPage=10, descending=true, filter={}, toastTimer, focusBefore;
+function persist(){try{localStorage.setItem(STORAGE,JSON.stringify(db));}catch{notify("当前浏览器无法保存演示数据，刷新后将恢复样例。");}}
+function notify(msg){const toast=$("#toast");toast.textContent=msg;toast.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.hidden=true,2700);}
+function hasEnableState(r){return sourceGroup(r)==="component";}
+function stateFor(r){return hasEnableState(r)?r.state:"无状态标识";}
+function canRetryEnable(r){return hasEnableState(r)&&r.done&&r.retryEnable&&!r.effect;}
+function noteFor(r){if(!hasEnableState(r))return "";if(r.effect?.action==="disable")return "禁用下发中";if(r.effect?.action==="enable")return "启用下发中";return r.reason;}
+function authenticationStatus(r){return r.done?"已认证":"未认证";}
+function reportDateTime(value){const normalized=value.replace(" ","T");return normalized.length===16?normalized+":00":normalized;}
+function getFiltered(){
+  const {deviceId="",esn="",name="",unit,node,source,reportedFrom,reportedTo,authStatus,state}=filter;
+  const textFilters=Object.entries({deviceId,key:esn,name})
+    .map(([field,value])=>[field,value.trim().toLowerCase()])
+    .filter(([,value])=>value);
+  return db.records
+    .filter(record=>{
+      const reported=reportDateTime(record.reportAt);
+      return textFilters.every(([field,value])=>String(record[field]??"").toLowerCase().includes(value))
+        &&(!unit||unit===organizationId(record))
+        &&(!node||node===record.node)
+        &&(!source||source===sourceGroup(record))
+        &&(!reportedFrom||reported>=reportedFrom)
+        &&(!reportedTo||reported<=reportedTo)
+        &&(!authStatus||authStatus===authenticationStatus(record))
+        &&(!state||state===stateFor(record));
+    })
+    .sort((a,b)=>(descending?-1:1)*a.reportAt.localeCompare(b.reportAt));
+}
+function renderList(){
+  const list=getFiltered(),pages=Math.max(1,Math.ceil(list.length/perPage));page=Math.min(Math.max(1,page),pages);
+  $("#rows").innerHTML=list.slice((page-1)*perPage,page*perPage).map(r=>{
+    const note=noteFor(r),actions=[["view","查看"]];if(!r.done)actions.push(["edit","认证并注册"]);if(canRetryEnable(r))actions.push(["enable","启用"]);
+    return '<tr data-record="'+esc(r.key)+'"><td class="table-id">'+esc(r.deviceId||"-")+'</td><td class="table-id">'+esc(r.key)+'</td><td>'+esc(r.name)+'</td><td>'+esc(catalogFor(r).name)+'</td><td>'+esc(organizations[organizationId(r)]?.name||"-")+'</td><td>'+esc(r.node||"-")+'</td><td>'+esc(sourceNames[sourceGroup(r)])+'</td><td>'+esc(accessTypeNames[accessTypeFor(r)]||"-")+'</td><td><span class="status '+(r.done?"done":"pending")+'">'+authenticationStatus(r)+'</span></td><td><span class="statusline">'+esc(stateFor(r))+'</span>'+(note?'<small class="state-note '+(r.reason?"error":"")+'" title="'+esc(note)+'">'+esc(note)+'</small>':"")+'</td><td class="when">'+esc(r.reportAt)+'</td><td><div class="cell-actions">'+actions.map(([id,label])=>'<button type="button" class="text-btn" data-action="'+id+'" data-key="'+esc(r.key)+'">'+label+'</button>').join("")+'</div></td></tr>';
+  }).join("")||'<tr><td colspan="12" class="empty">暂无符合条件的记录</td></tr>';
+  $("#pager").innerHTML='<span>共 '+list.length+' 条</span><select id="perPage" aria-label="每页条数">'+[5,10,20].map(n=>'<option '+(n===perPage?"selected":"")+' value="'+n+'">'+n+' 条/页</option>').join("")+'</select><button class="page-btn" aria-label="上一页" data-page="'+(page-1)+'" '+(page===1?"disabled":"")+'>‹</button>'+Array.from({length:pages},(_,i)=>'<button class="page-btn" data-page="'+(i+1)+'" '+(page===i+1?'aria-current="page"':"")+'>'+(i+1)+'</button>').join("")+'<button class="page-btn" aria-label="下一页" data-page="'+(page+1)+'" '+(page===pages?"disabled":"")+'>›</button>';
+  $("#sortArrow").textContent=descending?"↓":"↑";$("#sortTh").setAttribute("aria-sort",descending?"descending":"ascending");
+}
+</script>
+<script>
+function frame(title,body,footer){
+  $("#overlay").innerHTML='<div class="shade"><section class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialogTitle"><header class="modal-title"><h2 id="dialogTitle">'+esc(title)+'</h2><button type="button" class="close" data-modal="close" aria-label="关闭">×</button></header><div class="modal-body">'+body+'</div><footer class="modal-foot">'+footer+'</footer></section></div>';
+  document.body.style.overflow="hidden";
+}
+function rememberFocus(){focusBefore=document.activeElement;}
+function closeModal(){
+  if(modal?.timer)clearTimeout(modal.timer);modal=null;selected=null;$("#overlay").replaceChildren();document.body.style.overflow="";
+  if(focusBefore?.isConnected)focusBefore.focus({preventScroll:true});
+}
+function button(action,label,primary=false,disabled=false){return '<button type="button" class="btn '+(primary?"primary":"")+'" data-modal="'+action+'" '+(disabled?"disabled":"")+'>'+label+'</button>';}
+function pickOptions(values,current,placeholder){
+  return '<option value="">'+esc(placeholder||"请选择")+'</option>'+values.map(v=>'<option value="'+esc(v)+'" '+(v===current?"selected":"")+'>'+esc(v)+'</option>').join("");
+}
+function choices(key,r){
+  switch(key){
+    case "model":return modelOptions(r).map(pair=>pair[0]);
+    case "project":return projects;
+    case "access":return ["直连设备","网关设备","虚拟网关"];
+    case "master":return ["东辰监测主站","南原监测主站"];
+    case "config":return ["默认接入配置","环境监测配置","视频接入配置"];
+    case "protocol":return nodeFor(r)?.protocols||[];
+    case "ops":return Object.values(organizations).map(org=>org.name);
+    case "owner":return Object.keys(owners);
+    default:return null;
+  }
+}
+function showKey(key,r,d){return key!=="channels"||Boolean(d.type&&["视频终端","融合终端"].includes(selectedModel(r,d.model)?.[2]));}
+function isRequired(key,r,d){return fieldsRequired.includes(key)||(key==="channels"&&showKey(key,r,d));}
+function passwordStrength(value){
+  if(!value)return "-";
+  const kinds=[/[a-z]/,/[A-Z]/,/\d/,/[^A-Za-z0-9\s]/].filter(pattern=>pattern.test(value)).length;
+  if(value.length>=8&&kinds===4)return "强";
+  return value.length>=8&&kinds>=2?"中":"弱";
+}
+function renderField(key){
+  const {r,d,errors,phase,queryErrors}=modal,val=d[key]??"",required=isRequired(key,r,d);
+  const lockedId=key==="id"&&Boolean(reportedTerminalId(r));
+  const readonly=fixedFields.includes(key)||(key==="access"&&!!r.gateway)||lockedId;
+  const list=choices(key,r),id="fld-"+key;
+  const issue=queryErrors.includes(key)?QUERY_ERROR:errors[key];
+  const placeholder=phase==="loading"&&["node","product","protocol"].includes(key)?"查询中…":key==="type"?"":readonly?"系统回填":{username:"",password:"",interval:"300"}[key]??"请输入";
+  const attr=' id="'+id+'" name="'+key+'" '+(issue?'aria-invalid="true" aria-describedby="err-'+key+'" class="invalid" ':"")+(required?'aria-required="true" ':"");
+  let control;
+  if(list&&!readonly){
+    const unavailable=key==="protocol"&&!d.node;
+    control='<select'+attr+(unavailable?'disabled':'')+'>'+pickOptions(unavailable?[]:list,val,key==="protocol"&&phase==="loading"?placeholder:"")+'</select>';
+  }
+  else if(key==="notes"){
+    control='<div class="note-input"><input'+attr+' type="text" maxlength="200" placeholder="支持长度0-200" value="'+esc(val)+'"><span class="note-count" aria-hidden="true">'+val.length+' / 200</span></div>';
+  }
+  else{
+    const type=key==="password"?"password":key==="channels"?"number":"text";
+    const limit=type==="number"?' min="1" step="1" ':key==="interval"?' inputmode="numeric" ':key==="serial"?' maxlength="64" ':' maxlength="128" ';
+    control='<input'+attr+' type="'+type+'" '+limit+(key==="type"?"disabled ":readonly?"readonly ":"")+'value="'+esc(val)+'" placeholder="'+esc(placeholder)+'" autocomplete="off">';
+  }
+  if(key==="id"||key==="name")control='<div class="inline-field">'+control+button("default-"+key,"默认",false,lockedId)+'</div>';
+  if(key==="interval")control='<div class="inline-field">'+control+'<div class="interval-select"><select name="intervalUnit" aria-label="活跃间隔单位">'+["秒","分","小时","天"].map(unit=>'<option '+(d.intervalUnit===unit?"selected":"")+'>'+unit+'</option>').join("")+'</select></div></div>';
+  const hint=configHelp[key]?'<span class="field-help" aria-hidden="true" title="'+esc(configHelp[key])+'">?</span>':"";
+  let heading='<label for="'+id+'">'+(required?'<span class="required">*</span>':"")+caption[key]+hint+'</label>';
+  if(key==="password"){
+    const strength=passwordStrength(val);
+    heading+='<span class="password-result" aria-live="polite">结果：<span data-strength="'+strength+'">'+strength+'</span></span>';
+  }
+  if(configHelp[key]||key==="notes")heading='<div class="field-heading">'+heading+'</div>';
+  return '<div class="field" data-field="'+key+'">'+heading+control+(issue?'<div class="field-error" id="err-'+key+'">'+esc(issue)+'</div>':"")+'</div>';
+}
+function renderEditSection([name,keys],r){
+  const controls=keys.filter(key=>showKey(key,r,modal.d)).map(renderField).join("");
+  if(name!=="配置信息")return '<section class="form-section"><h3 class="section-title">'+name+'</h3><div class="fields">'+controls+'</div></section>';
+  const expanded=!modal.configCollapsed;
+  return '<section class="form-section"><h3 class="section-title config-title"><button type="button" class="config-toggle" data-modal="toggle-config" aria-controls="config-fields" aria-expanded="'+expanded+'">'+name+'</button></h3><div class="fields config-fields" id="config-fields"'+(expanded?'':' hidden')+'>'+controls+'</div></section>';
+}
+function paintEdit(preserve=true){
+  const priorScroll=preserve?$(".modal-body")?.scrollTop||0:0;
+  const focus=preserve?document.activeElement:null,focusId=focus?.id,selection=focus?.type==="text"?[focus.selectionStart,focus.selectionEnd]:null;
+  const {r,phase,globalError}=modal;
+  const body=(globalError?'<div class="feedback" role="alert">'+esc(globalError)+'</div>':"")+groups.map(group=>renderEditSection(group,r)).join("");
+  const foot=button("close","取消")+(phase==="loading"?"":button("query","重新查询",false,phase==="ok"))+button("save","确认",true,phase!=="ok");
+  frame("补全注册信息",body,foot);$(".modal-body").scrollTop=priorScroll;
+  if(focusId){const target=document.getElementById(focusId);if(target){target.focus({preventScroll:true});if(selection&&target.type==="text")target.setSelectionRange(...selection);}}
+}
+function runQuery(){
+  const draft=modal;draft.phase="loading";draft.queryErrors=[];draft.globalError="";draft.attempt++;
+  paintEdit(draft.attempt>1);
+  draft.timer=setTimeout(()=>{
+    if(modal!==draft)return;
+    const result=resolved(draft.r);
+    const missing=["product","node"].filter(key=>!result[key]);
+    if(!nodeFor(draft.r)?.protocols.length)missing.push("protocol");
+    if(draft.r.scenario==="retry"&&draft.attempt===1){
+      for(const key of ["node","space","zone"])result[key]="";
+      missing.push("node","protocol");
+    }
+    Object.assign(draft.d,result);
+    if(result.node)fillNodeDefaults(draft.d,draft.r,draft.edited);
+    draft.queryErrors=missing;draft.phase=missing.length?"failed":"ok";paintEdit();
+  },draft.attempt===1?800:650);
+}
+function openEdit(r){
+  rememberFocus();selected=r.key;modal={kind:"edit",r,d:initialDraft(r,db.admissions),edited:new Set(),attempt:0,phase:"loading",errors:{},queryErrors:[],globalError:""};
+  runQuery();$(".close").focus({preventScroll:true});
+}
+function dl(fields){return '<dl class="detail-grid">'+fields.map(([key,value])=>'<div><dt>'+esc(key)+'</dt><dd>'+esc(value==null||value===""?"-":value)+'</dd></div>').join("")+'</dl>';}
+function detailBody(r){
+  const terminal=db.terminals[r.key],gw=gateways[r.gateway];
+  const inbound=[["数据来源",sourceNames[sourceGroup(r)]],["终端接入类型",accessTypeNames[accessTypeFor(r)]],["设备ID",r.deviceId],["物联标识码",r.key],["物模型",catalogFor(r).name],["所属单位",organizations[organizationId(r)]?.name],["接入节点",r.node],["上级网关",r.gateway?gw?.name:""],["网关生命周期",gw?.state==="已投运"?"已投运":gw?.state],["最近上报时间",r.reportAt]];
+  let body='<div class="detail-meta"><strong>'+esc(r.name)+'</strong><span>认证状态　'+authenticationStatus(r)+'</span><span>启用/禁用　'+esc(stateFor(r))+'</span></div><h3 class="section-title">注册上报信息</h3>'+dl(inbound);
+  const result=[["处理结果",r.result||authenticationStatus(r)],["关联台账终端ID",r.done?terminal?.id:""],["终端生命周期",r.done?terminal?.life:""]];
+  if(hasEnableState(r))result.push(["启用下发次数",r.attempts],["下发结果",noteFor(r)||(r.state==="-"?"-":r.state+"成功 ACK")]);
+  body+='<h3 class="section-title">处理信息</h3>'+dl(result);
+  if(r.saved) for(const [name,keys] of groups){
+    body+='<h3 class="section-title">'+name+'</h3>'+dl(keys.filter(k=>showKey(k,r,r.saved)).map(k=>[caption[k],k==="password"&&r.saved[k]?"••••••":k==="interval"&&r.saved[k]?r.saved[k]+" "+r.saved.intervalUnit:r.saved[k]]));
+  }
+  return body;
+}
+function openView(r){
+  rememberFocus();selected=r.key;modal={kind:"view",r};frame("注册认证详情",detailBody(r),button("close","关闭",true));$(".close").focus({preventScroll:true});
+}
+function validate(d,r){
+  const errors={};
+  for(const [,keys] of groups){for(const key of keys){
+    if(!isRequired(key,r,d)||String(d[key]??"").trim())continue;
+    if(key==="type"){if(d.model)errors.model="终端型号未关联终端类型，请重新选择。";continue;}
+    errors[key]=(choices(key,r)?"请选择":"请填写")+caption[key]+"。";
+  }}
+  const name=String(d.name??"").trim();
+  if(name&&(name.length<2||name.length>128||/^(?:[0-9]+|[A-Za-z]+)$/.test(name)))errors.name="终端名称须为 2–128 个字符，不可为纯数字或纯英文字母。";
+  if(d.serial&&!/^[A-Za-z0-9_-]{4,64}$/.test(d.serial))errors.serial="终端序列号须为 4–64 位字母、数字、下划线或中划线。";
+  if(d.model&&!selectedModel(r,d.model))errors.model="请选择当前物模型下的终端型号。";
+  if(showKey("channels",r,d)&&d.channels&&(!Number.isInteger(Number(d.channels))||Number(d.channels)<1))errors.channels="通道数须为正整数。";
+  if(d.protocol&&!choices("protocol",r).includes(d.protocol))errors.protocol="请选择当前接入节点支持的通信方式。";
+  if(d.interval&&(!/^\d+$/.test(d.interval.trim())||!Number.isSafeInteger(Number(d.interval))||Number(d.interval)<1))errors.interval="活跃间隔须为正整数。";
+  return errors;
+}
+function saveError(text){modal.globalError=text;paintEdit();$(".modal-body").scrollTop=0;}
+function queueEnable(r,fail=false){
+  r.retryEnable=false;r.reason="";r.attempts++;r.effect={action:"enable",due:Date.now()+1700,fail};
+}
+function saveDraft(){
+  const edit=modal;if(edit.kind!=="edit"||edit.phase!=="ok")return;
+  db=loadStore();const r=db.records.find(x=>x.key===edit.r.key),d={...edit.d};
+  if(!r||r.done){closeModal();renderList();notify("记录状态已更新，列表已刷新。");return;}
+  edit.errors=validate(d,r);
+  if(edit.errors.interval)edit.configCollapsed=false;
+  if(Object.keys(edit.errors).length){paintEdit();const first=document.getElementById("fld-"+Object.keys(edit.errors)[0]);first?.focus();first?.scrollIntoView({block:"nearest"});return;}
+  const existing=db.terminals[r.key],admitted=db.admissions[r.key],relation=relationship(r);
+  for(const [label,record] of [["台账",existing],["准入",admitted]]){
+    if(record&&record.relation!==relation){
+      const prior=gateways[record.relation]?.name||nodes[record.relation]?.name||record.relation, now=gateways[relation]?.name||nodes[relation]?.name||relation;
+      saveError("接入关系冲突：已有"+label+"关联“"+prior+"”，本次上报关联“"+now+"”。请核对后再补录。");return;
+    }
+  }
+  const gw=gateways[r.gateway];
+  if(r.gateway&&(!gw||!["调试","已投运"].includes(gw.state))){saveError(gw?"上级网关“"+gw.name+"”当前为“"+gw.state+"”，无法保存子设备。":"未查到本次上报的上级网关，无法保存子设备。");return;}
+  const matched=resolved(r);
+  const changed=["node","product"].filter(key=>!matched[key]||matched[key]!==d[key]);
+  if(changed.length){edit.queryErrors=changed;edit.phase="failed";saveError("设备关联信息已变化，请重新查询。");return;}
+  d.id=reportedTerminalId(r)||d.id.trim()||r.key;d.name=d.name.trim();
+  if(!showKey("channels",r,d))d.channels="";
+  if(!existing&&Object.entries(db.terminals).some(([key,t])=>key!==r.key&&t.id===d.id)){edit.errors={id:"终端ID已被其他终端使用。"};paintEdit();$("#fld-id").focus();return;}
+  r.done=true;r.effect=null;r.reason="";r.retryEnable=false;r.saved={...d,password:d.password?"••••••":""};r.name=d.name;
+  if(existing){
+    r.result="已关联已有台账";
+    r.retryEnable=r.disabledByTask;if(r.retryEnable)r.reason="已关联台账，待启用";
+  }else{
+    db.terminals[r.key]={relation,id:d.id,name:d.name,life:r.gateway&&gw.state==="已投运"?"运行":"调试"};
+    r.result=admitted?"已复用准入资料并写入终端表":"已写入终端表";queueEnable(r,r.scenario==="saveFailure");
+  }
+  persist();closeModal();renderList();
+  const message=existing?"已认证并关联已有台账。":hasEnableState(r)?"已认证，已向南向服务下发启用消息。":"已认证。";
+  notify(message);
+}
+function processEffects(){
+  const due=db.records.filter(r=>r.effect&&r.effect.due<=Date.now());if(!due.length)return;
+  for(const r of due){
+    const effect=r.effect;r.effect=null;
+    if(effect.action==="enable"){
+      if(effect.fail){r.reason="启用失败：南向服务返回失败 ACK";r.retryEnable=true;}
+      else{r.state="启用";r.reason="";r.retryEnable=false;}
+    }else if(!r.done){r.state="禁用";r.reason="";r.disabledByTask=true;}
+  }
+  persist();renderList();if(modal?.kind==="view"){$(".modal-body").innerHTML=detailBody(modal.r);}
+}
+const filterForm=$("#filterForm");
+const {unit:unitFilter,node:nodeFilter,source:sourceFilter,reportedTo:reportTo}=filterForm.elements;
+const basicFilters=$("#basicFilters");
+const advancedFilters=$("#advancedFilters");
+const advancedFields=$("#advancedFilterFields");
+const advancedToggle=$("#toggleAdvancedFilters");
+const defaultBasicCount=basicFilters.childElementCount;
+function fitBasicFilters(){
+  const style=getComputedStyle(basicFilters);
+  const width=parseFloat(style.getPropertyValue("--quick-filter-width"));
+  const gap=parseFloat(style.columnGap);
+  const count=Math.min(defaultBasicCount,Math.floor((basicFilters.clientWidth+gap)/(width+gap)));
+  while(basicFilters.childElementCount>count)advancedFields.prepend(basicFilters.lastElementChild);
+  while(basicFilters.childElementCount<count)basicFilters.append(advancedFields.firstElementChild);
+}
+function setAdvancedFilters(open){
+  advancedFilters.hidden=!open;
+  advancedToggle.setAttribute("aria-expanded",String(open));
+}
+for(const [id,org] of Object.entries(organizations))unitFilter.add(new Option(org.name,id));
+for(const id of Object.keys(nodes))nodeFilter.add(new Option(id,id));
+for(const [id,label] of Object.entries(sourceNames))sourceFilter.add(new Option(label,id));
+fitBasicFilters();
+new ResizeObserver(fitBasicFilters).observe(basicFilters);
+advancedToggle.addEventListener("click",()=>setAdvancedFilters(advancedFilters.hidden));
+$("#collapseAdvancedFilters").addEventListener("click",()=>{setAdvancedFilters(false);advancedToggle.focus();});
+filterForm.addEventListener("invalid",event=>{if(advancedFilters.contains(event.target))setAdvancedFilters(true);},true);
+filterForm.addEventListener("input",event=>{
+  if(event.target.name==="reportedFrom"||event.target.name==="reportedTo")reportTo.setCustomValidity("");
+});
+filterForm.addEventListener("submit",event=>{
+  event.preventDefault();
+  const next=Object.fromEntries(new FormData(filterForm));
+  next.reportedFrom=reportDateTime(next.reportedFrom);
+  next.reportedTo=reportDateTime(next.reportedTo);
+  if(next.reportedFrom&&next.reportedTo&&next.reportedFrom>next.reportedTo){
+    reportTo.setCustomValidity("结束时间不能早于开始时间。");reportTo.reportValidity();return;
+  }
+  filter=next;page=1;renderList();
+});
+$("#clearFilters").addEventListener("click",()=>{filterForm.reset();reportTo.setCustomValidity("");filter={};page=1;renderList();});
+$("#sortTime").addEventListener("click",()=>{descending=!descending;page=1;renderList();});
+$("#pager").addEventListener("click",event=>{const b=event.target.closest("[data-page]");if(b&&!b.disabled){page=Number(b.dataset.page);renderList();}});
+$("#pager").addEventListener("change",event=>{if(event.target.id==="perPage"){perPage=Number(event.target.value);page=1;renderList();}});
+$("#rows").addEventListener("click",event=>{
+  const b=event.target.closest("[data-action]");if(!b)return;
+  const r=db.records.find(item=>item.key===b.dataset.key);if(!r)return;
+  if(b.dataset.action==="view")openView(r);
+  if(b.dataset.action==="edit"&&!r.done)openEdit(r);
+  if(b.dataset.action==="enable"&&canRetryEnable(r)){queueEnable(r);persist();renderList();notify("已重新下发启用消息，正在等待 ACK。");}
+});
+$("#overlay").addEventListener("input",event=>{
+  const field=event.target,key=field.name;if(modal?.kind!=="edit"||!key||field.readOnly||field.disabled)return;
+  if(key==="notes"&&field.value.length>field.maxLength)field.value=field.value.slice(0,field.maxLength);
+  modal.edited.add(key);modal.d[key]=field.value;clearFieldError(field);
+  if(key==="notes")$(".note-count").textContent=field.value.length+" / 200";
+  if(key==="password"){
+    const result=$(".password-result [data-strength]"),strength=passwordStrength(field.value);
+    result.dataset.strength=strength;result.textContent=strength;
+  }
+  if(key==="model"){
+    modal.d.type=selectedModel(modal.r,field.value)?.[1]||"";
+    if(!showKey("channels",modal.r,modal.d))delete modal.errors.channels;
+    paintEdit();
+  }
+  if(key==="access"){modal.d.method=accessMethod(field.value);$("#fld-method").value=modal.d.method;}
+  if(key==="owner"){
+    [modal.d.ownerName,modal.d.phone]=owners[field.value]||["",""];$("#fld-ownerName").value=modal.d.ownerName;$("#fld-phone").value=modal.d.phone;
+  }
+});
+function clearFieldError(field){delete modal.errors[field.name];field.removeAttribute("aria-invalid");field.removeAttribute("aria-describedby");field.classList.remove("invalid");field.closest(".field")?.querySelector(".field-error")?.remove();}
+$("#overlay").addEventListener("click",event=>{
+  const action=event.target.closest("[data-modal]")?.dataset.modal;if(!action)return;
+  if(action==="close"){closeModal();return;}
+  if(modal?.kind!=="edit")return;
+  if(action==="toggle-config"){
+    modal.configCollapsed=!modal.configCollapsed;
+    $("#config-fields").hidden=modal.configCollapsed;
+    $(".config-toggle").setAttribute("aria-expanded",String(!modal.configCollapsed));
+    return;
+  }
+  if(action==="query"&&modal.phase==="failed")runQuery();
+  if(action==="save")saveDraft();
+  if(action==="default-id"||action==="default-name"){const key=action==="default-id"?"id":"name";if(key==="id"&&reportedTerminalId(modal.r))return;modal.d[key]=modal.r.key;delete modal.errors[key];paintEdit();document.getElementById("fld-"+key).focus();}
+});
+document.addEventListener("keydown",event=>{
+  if(!modal)return;if(event.key==="Escape"){closeModal();return;}
+  if(event.key==="Tab"){const controls=[...$("#overlay").querySelectorAll("button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled)")].filter(control=>!control.closest("[hidden]"));if(!controls.length)return;
+    if(event.shiftKey&&document.activeElement===controls[0]){event.preventDefault();controls.at(-1).focus();}else if(!event.shiftKey&&document.activeElement===controls.at(-1)){event.preventDefault();controls[0].focus();}}
+});
+window.addEventListener("storage",e=>{if(e.key!==STORAGE)return;db=loadStore();renderList();if(modal?.kind==="view"){modal.r=db.records.find(r=>r.key===selected);if(modal.r)$(".modal-body").innerHTML=detailBody(modal.r);else closeModal();}});
+persist();processEffects();renderList();setInterval(processEffects,450);
+</script>
+</body></html>
