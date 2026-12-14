@@ -272,6 +272,81 @@ input[type=checkbox]{accent-color:var(--blue);vertical-align:middle}
 .initialization-preview th:nth-child(1){width:20%}
 .initialization-preview th:nth-child(2){width:19%}
 
+.graph-dialog .dialog-body{padding:13px 18px 15px}
+#detail-dialog,#retry-dialog{width:min(1420px,calc(100vw - 40px))}
+.graph-dialog:has(.topo){height:calc(100dvh - 24px);max-height:calc(100dvh - 24px)}
+.graph-dialog:has(.topo)>.dialog-body{display:flex;flex-direction:column;flex:1}
+.graph-dialog:has(.topo)>.dialog-body>:not(.topo){flex:none}
+.graph-dialog .detail-tabs{margin-bottom:10px}
+.graph-dialog .toast-inline:empty{display:none}
+.graph-overview h3{font-size:13px;margin:0 0 5px;color:#27364a}
+.graph-overview .summary{margin-bottom:9px}
+.topo{--success:#24866d;--fail:#c44859;--running:#336dd2;--blocked:#8291a7;--reused:#b9c2ce;display:flex;flex:1;flex-direction:column;min-height:clamp(260px,45dvh,350px);border:1px solid #d9e2ed;border-radius:7px;overflow:hidden;background:white}
+.topo-layout{display:grid;grid-template-columns:minmax(0,1fr) 247px;grid-template-rows:minmax(0,1fr);flex:1;min-height:0}
+.topo-left{min-width:0;min-height:0;display:flex;flex-direction:column}
+.topo-bar{display:flex;flex:none;align-items:center;gap:6px;flex-wrap:wrap;padding:8px 10px;border-bottom:1px solid #dee6ef;min-height:44px}
+.topo-location{color:#405575;font-weight:650;font-size:12px;margin-right:auto}
+.topo button,.retry-group button{font-family:inherit}
+.topo .tool,.retry-return{font-size:12px;border:1px solid #d7e1ef;border-radius:4px;background:#fff;color:#455b77;min-height:28px;padding:3px 8px}
+.topo .tool:hover,.topo .tool[aria-pressed=true]{color:#2457b6;background:#edf4ff;border-color:#a7c4f2}
+.topo .topo-search{width:clamp(95px,12vw,156px);height:28px;font-size:12px}
+.topo-surface{position:relative;overflow:hidden;isolation:isolate;flex:1;min-height:0;background-color:#f8faff;background-image:radial-gradient(#d6dfed 1px,transparent 1px);background-size:16px 16px;cursor:grab;touch-action:pan-y}
+.topo-surface.dragging{cursor:grabbing;user-select:none}
+.topo-world{position:absolute;transform-origin:0 0;left:0;top:0}
+.topo-world svg{position:absolute;inset:0;overflow:visible;pointer-events:none}
+.topo-wire{fill:none;stroke-width:2;pointer-events:none}
+.topo-edge{fill:none;stroke:transparent;stroke-width:16;pointer-events:stroke;cursor:pointer}
+.topo-edge:focus-visible{stroke:#215ed743;outline:none}
+.topo-lane{position:absolute;color:#657893;font-size:12px;font-weight:650;white-space:nowrap;top:7px}
+.topo-card{position:absolute;width:158px;height:70px;border:1px solid #c9d6e8;border-left:3px solid var(--node-color,#587bb4);border-radius:7px;background:#fff;box-shadow:0 2px 6px #2038560e;overflow:hidden}
+.topo-card.selected{outline:2px solid #4275d6;outline-offset:2px}
+.topo-card.origin{background:#eaf2ff;border-color:#86a9dc;border-left-color:#386cb5;box-shadow:0 2px 7px #28476a17}
+.topo-card.origin .node-select strong{color:#254b81}
+.topo-card.reused{background:#fff;border-color:#d4d9e0;border-left-color:var(--reused)}
+.topo-card .node-select{width:100%;height:100%;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:6px 10px 3px;background:none;border:0;color:#213650}
+.topo-card .node-select strong{font-size:15px;line-height:20px;max-width:100%;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.topo-card .node-line{font-size:11px;line-height:15px;color:#74849a}
+.topo-card .node-select .node-status{margin-top:auto;font-size:11px;line-height:16px}
+.topo-card .node-details{position:absolute;left:50px;bottom:3px;border:0;border-radius:3px;padding:0 4px;background:#fff1f3;color:#a82537;font-size:11px;line-height:16px}
+.topo-card .node-details:hover{background:#fbdce2}
+.node-status{color:var(--node-color);font-size:12px;white-space:nowrap}
+.node-status:before,.topo-legend i{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--node-color);margin-right:4px}
+.topo-card .node-toggle{position:absolute;right:5px;bottom:3px;border:0;background:#f1f5fc;color:#3c62a3;border-radius:3px;line-height:15px;font-size:10px;padding:0 5px}
+.topo-card .node-toggle:hover{background:#e4edf9}
+.topo-card .node-select:focus-visible{outline-offset:-3px}
+.topo-nav{position:absolute;left:10px;bottom:9px;display:flex;align-items:center;gap:2px;background:#fff;border:1px solid #d4dfed;border-radius:5px;padding:2px;box-shadow:0 1px 5px #28406114;cursor:default}
+.topo-nav .tool{border:0;min-height:24px;padding:2px 6px}
+.topo-nav output{min-width:33px;text-align:center;font-size:11px;color:#65748a}
+.topo-side{border-left:1px solid #dce4ef;min-width:0;min-height:0;overflow:auto;display:flex;flex-direction:column;padding:15px;gap:9px}
+.topo-side-title{display:flex;align-items:baseline;min-width:0;gap:8px;white-space:nowrap}
+.topo-side-title strong{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.topo-side-title span{flex:none;color:#697b92;font-size:12px}
+.topo-side small,.retry-group small{color:#657892}
+.topo-side h3{font-size:15px;margin:0;color:#243954}
+.topo-side p{margin:0;font-size:12px;color:#697b92}
+.topo-filters{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+.topo-filters .tool,.topo-filters select{font-size:11px;padding:3px 6px;min-height:25px;max-width:95px}
+.topo-results{overflow:auto;min-height:35px;flex:1}
+.topo-row{width:100%;display:flex;align-items:center;justify-content:space-between;gap:5px;padding:10px 1px;border:0;border-bottom:1px solid #e5eaf2;background:white;text-align:left;color:#30435d}
+.topo-row:hover{background:#f5f8fd}
+.topo-side-foot{margin-top:auto;padding-top:5px;display:flex;justify-content:flex-end}
+.topo-legend{display:flex;flex:none;gap:8px 16px;flex-wrap:wrap;align-items:center;padding:8px 12px;border-top:1px solid #dee6ef;color:#63738b;font-size:11px}
+.topo-legend span{white-space:nowrap}
+.topo-legend i{height:3px;width:16px;vertical-align:middle}
+.topo-legend .legend-blocked i{background:repeating-linear-gradient(to right,var(--blocked) 0 5px,transparent 5px 8px)}
+.topo[data-full=true]{position:fixed;inset:0;z-index:12;display:flex;flex-direction:column;min-height:0;border-radius:0}
+.graph-dialog:has(.topo[data-full=true]){position:fixed;inset:0;margin:0;width:100vw;height:100dvh;max-width:none;max-height:none;border:0;border-radius:0}
+.graph-dialog:has(.topo[data-full=true])>.dialog-header,.graph-dialog:has(.topo[data-full=true])>.dialog-foot{visibility:hidden}
+.retry-data-toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:4px 0 11px}
+.retry-scope{margin-left:auto;color:#5d7088;font-size:12px}
+.retry-group{border:1px solid #dbe3ed;border-radius:5px;margin-bottom:8px;background:white}
+.retry-group-head{display:flex;width:100%;align-items:center;gap:12px;padding:10px 12px;background:#f6f8fc;border:0;text-align:left;color:#31445e}
+.retry-group-body{padding:10px 12px}
+.retry-search{display:flex;align-items:center;gap:7px;margin-bottom:8px}
+.retry-search input[type=search]{max-width:265px;height:30px}
+.retry-group .paged-table{max-height:min(310px,39dvh)}
+@media(max-width:800px){.topo-layout{grid-template-columns:minmax(0,1fr) 185px}.topo-side{padding:10px}.topo-bar{gap:4px}}
+@media(max-width:550px){#detail-dialog,#retry-dialog{width:calc(100vw - 12px)}.topo{min-height:500px}.topo-layout{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) 150px}.topo-side{border-left:0;border-top:1px solid #dce4ef}.graph-dialog .dialog-body{padding:9px}.graph-overview .summary{grid-template-columns:repeat(2,minmax(0,1fr))}.graph-overview .summary dt{min-width:0}.topo-location{flex-basis:100%}}
 </style>
 </head>
 <body>
@@ -320,17 +395,17 @@ input[type=checkbox]{accent-color:var(--blue);vertical-align:middle}
   </table></div>
   <footer class="pager"><span id="management-total"></span><div class="pagebuttons" id="management-pager"></div></footer>
 </main>
-<dialog id="detail-dialog" aria-labelledby="detail-title">
+<dialog class="graph-dialog" id="detail-dialog" aria-labelledby="detail-title">
   <div class="dialog-header"><h2 id="detail-title">同步详情</h2><button class="icon-close" type="button" data-action="close-detail" aria-label="关闭详情">×</button></div>
   <div class="dialog-body" id="detail-body"></div>
   <div class="dialog-foot"><button class="btn" id="close-detail" type="button" data-action="close-detail">关闭</button><button class="btn primary" id="retry-all" type="button" data-action="retry-all" hidden>全量重试</button></div>
 </dialog>
 <dialog id="segment-dialog" aria-labelledby="segment-title">
-  <div class="dialog-header"><h2 id="segment-title">链路明细</h2><button class="icon-close" type="button" data-action="close-segment" aria-label="关闭链路明细">×</button></div>
+  <div class="dialog-header"><h2 id="segment-title">同步失败明细</h2><button class="icon-close" type="button" data-action="close-segment" aria-label="关闭同步失败明细">×</button></div>
   <div class="dialog-body" id="segment-body"></div>
-  <div class="dialog-foot"><button class="btn" type="button" data-action="close-segment">关闭</button><button class="btn primary" id="retry-current-segment" type="button" data-action="retry-segment" hidden>重试此段</button></div>
+  <div class="dialog-foot"><button class="btn" type="button" data-action="close-segment">关闭</button><button class="btn primary" id="retry-current-segment" type="button" data-action="retry-segment" hidden>重试</button></div>
 </dialog>
-<dialog id="retry-dialog" aria-labelledby="retry-title" aria-describedby="retry-summary">
+<dialog class="graph-dialog" id="retry-dialog" aria-labelledby="retry-title" aria-describedby="retry-summary">
   <div class="dialog-header">
     <div class="retry-heading"><h2 id="retry-title">重试确认</h2><p class="retry-summary" id="retry-summary"></p></div>
     <button class="icon-close" type="button" data-action="close-retry" aria-label="关闭重试确认">×</button>
@@ -369,9 +444,19 @@ const PLATFORM = [
   ["st","汕头市门户","gd","地市"],["yj","阳江市门户","gd","地市"],["mm","茂名市门户","gd","地市"],
   ["nn","南宁市门户","gx","地市"],["lz","柳州市门户","gx","地市"],["gl","桂林市门户","gx","地市"],
   ["km","昆明市门户","yn","地市"],["qj","曲靖市门户","yn","地市"],["yx","玉溪市门户","yn","地市"],
-  ["gy","贵阳市门户","gzu","地市"],["zy","遵义市门户","gzu","地市"],["hk","海口市门户","hi","地市"]
+  ["gy","贵阳市门户","gzu","地市"],["zy","遵义市门户","gzu","地市"],["hk","海口市门户","hi","地市"],
+  ["net3","网级三区","net","网级"],["gd3","广东三区","gd","分省"],["gd2","广东二区","gd3","分省"],
+  ["qy4","清远四区","gd","地市"],["qy3","清远三区","qy4","地市"],["gx3","广西三区","gx","分省"]
 ];
 const PORTALS = Object.fromEntries(PLATFORM.map(([id,name,parent,level]) => [id,{name,parent,level}]));
+const ZONES = {
+  net:["网级","四区"],net3:["网级","三区"],gd:["广东","四区"],gd3:["广东","三区"],gd2:["广东","二区"],
+  gx:["广西","四区"],gx3:["广西","三区"],qy4:["清远","四区"],qy3:["清远","三区"],fs:["佛山","四区"],nn:["南宁","四区"]
+};
+function portalZoneAlias(id){
+  if(ZONES[id])return ZONES[id].join("");
+  return PORTALS[id]?portal(id).replace(/(?:省|市)?门户$/,"")+"四区":"—";
+}
 const ROLES = [
   {id:"net",label:"网级运营",portal:"net",scope:null,retry:true},
   {id:"gd",label:"广东省运营",portal:"gd",scope:["gd",...PLATFORM.filter(row=>row[2]==="gd").map(row=>row[0])],retry:true},
@@ -443,6 +528,7 @@ function defaultAction(type){
 }
 function seed(type,origin,minutes,definitions,config={}){
   const at=sampleTime(minutes);
+  const reusedItems=new Map();
   const task={
     id:"CL"+String(seeds.length+1).padStart(5,"0"),category:TYPE_TO_CATEGORY[type],type,origin,at,
     edges:new Map(),routes:[],scope:config.scope??[origin],business:config.business,
@@ -455,11 +541,16 @@ function seed(type,origin,minutes,definitions,config={}){
     const legs=path.slice(1).map((to,index)=>{
       const from=path[index], key=from+"-"+to;
       if(!task.edges.has(key))task.edges.set(key,{from,to,key,items:new Map(),history:[],updated:null});
-      const edge=task.edges.get(key);
+      const edge=task.edges.get(key),reused=new Map();
       objects.forEach((item,i)=>{
         const itemKey=keys[i];
-        if(edge.items.has(itemKey))return;
         const raw=Array.isArray(states[index])?states[index][i]:states[index];
+        if(raw==="reused"){
+          if(!reusedItems.has(itemKey))reusedItems.set(itemKey,{...item,key:itemKey,status:"reused",action:item.action??defaultAction(type)});
+          reused.set(itemKey,reusedItems.get(itemKey));
+          return;
+        }
+        if(edge.items.has(itemKey))return;
         const status=config.covered&&raw==="fail"?"covered":raw??"pending";
         const changed=status!=="pending"?at+1000+index*1000:null;
         const failure=(status==="fail"||status==="covered")?(failures[index]?.[i]||"目标门户处理超时"):"";
@@ -472,7 +563,7 @@ function seed(type,origin,minutes,definitions,config={}){
         });
         if(changed)edge.updated=Math.max(edge.updated??0,changed);
       });
-      return {edge,keys};
+      return {edge,keys,reused};
     });
     return {target:path.at(-1),legs,terminal:legs.at(-1),targetVisible:true,initializing:task.init};
   });
@@ -572,6 +663,17 @@ seed("删除调试终端","fs",140,[route(["fs","gd","net"],[object("TERM-021204
 seed("删除准入终端","gd",159,[route(["gd","net"],[object("TERM-018206","北区准入终端")],["success"])],{scope:["gd"],trigger:"后台补发"});
 createInitialization("net","gd",true);
 
+const ledgerSample=Array.from({length:62},(_,i)=>object("DV-"+String(103208+i),"配网采集终端 "+String(i+1).padStart(3,"0")));
+const samplePaths=[
+  route(["net","net3"],ledgerSample,["success"]),
+  route(["net","gd","gd3","gd2"],ledgerSample.slice(0,3),["reused","success","fail"],{2:{0:"接收端写入超时"}}),
+  route(["net","gd","fs"],ledgerSample,["reused","fail"],{1:{0:"设备台账写入超时"}}),
+  route(["net","gd","qy4","qy3"],ledgerSample.slice(0,12),["reused","fail","pending"],{1:{0:"设备所属组织未同步"}}),
+  route(["net","gx","gx3"],ledgerSample.slice(0,4),["success","fail"]),
+  route(["net","gx","nn"],ledgerSample.slice(0,4),["success","running"])
+];
+const zonedSample=seed("设备台账","net",1,samplePaths,{scope:samplePaths.map(r=>r.path.at(-1)),delay:180000});
+
 
 let role=ROLES[0], currentPage=1, pageSize=20, criteria;
 let detailId=null, detailState=null, segmentSelection=null, retrySelection=null;
@@ -589,14 +691,14 @@ function view(task){
   });
 }
 function legItems(leg,key){
-  return key===undefined?leg.keys.map(id=>leg.edge.items.get(id)):
-    leg.keys.includes(key)?[leg.edge.items.get(key)]:[];
+  const keys=key===undefined?leg.keys:leg.keys.includes(key)?[key]:[];
+  return keys.map(id=>leg.reused.get(id)??leg.edge.items.get(id));
 }
 function routeItems(route,key){
   return route.legs.flatMap(leg=>legItems(leg,key));
 }
 function count(items){
-  const results={success:0,fail:0,pending:0,running:0,covered:0};
+  const results={success:0,fail:0,pending:0,running:0,covered:0,reused:0};
   for(const item of items)results[item.status]++;
   return results;
 }
@@ -606,13 +708,14 @@ function summarize(items){
   if(total.fail)return "fail";
   if(total.pending)return "pending";
   if(total.covered)return "covered";
-  return total.success?"success":null;
+  return total.success?"success":total.reused?"reused":null;
 }
 function routeState(route,key){
   const items=routeItems(route,key);
   if(items.some(item=>item.status==="fail"))return "fail";
   if(items.some(item=>item.status==="running"))return "running";
   const state=route.targetVisible?summarize(legItems(route.terminal,key)):null;
+  if(state==="reused")return "success";
   return state==="pending"&&route.initializing?"running":state;
 }
 function taskState(routes,key){
@@ -666,7 +769,9 @@ function failureLinks(routes,targets=null,edgeKey=null){
 }
 function failureScope(task,targets=null,edgeKey=null){
   if(task.origin!==role.portal||!role.retry||!task.scope.every(permitted))return [];
-  return failureLinks(view(task),targets,edgeKey).filter(({edge})=>
+  const routes=view(task);
+  if(taskState(routes)==="running")return [];
+  return failureLinks(routes,targets,edgeKey).filter(({edge})=>
     ![...edge.items.values()].some(item=>item.status==="running"));
 }
 function defaults(){
@@ -1032,7 +1137,7 @@ function routeNote(route,task){
   const targetItems=route.targetVisible?legItems(route.terminal):[];
   const terminalFailed=targetItems.find(item=>item.status==="fail");
   if(terminalFailed)return terminalFailed.lastReason;
-  const blocked=route.legs.find(({edge,keys})=>keys.some(key=>edge.items.get(key).status==="fail"));
+  const blocked=route.legs.find(leg=>legItems(leg).some(item=>item.status==="fail"));
   if(blocked)return `${portal(blocked.edge.from)} → ${portal(blocked.edge.to)} 处理失败`;
   const dependency=initializationDependency(task);
   if(dependency)return `等待【${dependency.type}】初始化完成`;
@@ -1045,7 +1150,7 @@ function drawPortalChain(task,route,retrySegments=null){
   let previousTarget=null;
   for(const leg of route.legs){
     const {edge}=leg,state=summarize(legItems(leg)),marked=retrySegments?.has(edge.key);
-    const stateText=marked?"重试":STATUS[state]??"";
+    const stateText=marked?"重试":state==="reused"?LINK_STATES.reused:STATUS[state]??"";
     if(edge.from!==previousTarget){
       if(parts.length)parts.push('<span aria-hidden="true">·</span>');
       parts.push(node(edge.from));
@@ -1053,11 +1158,11 @@ function drawPortalChain(task,route,retrySegments=null){
     const pathLabel=`${portal(edge.from)} → ${portal(edge.to)}，${stateText||"尚未完成"}`;
     const content=`<span>${stateText}</span><span class="chain-arrow" aria-hidden="true"></span>`;
     const classes=`chain-hop ${marked?"fail":state??""}${marked?" retry-hop":""}`;
-    if(retrySegments&&!marked){
+    if(state==="reused"||retrySegments&&!marked){
       parts.push(`<span class="${classes}" title="${escapeHtml(pathLabel)}">${content}</span>`);
     }else{
       const action=marked?"select-retry-segment":"open-segment";
-      const actionName=`${pathLabel}，${marked?"查看待重试对象":"查看链路明细"}`;
+      const actionName=`${pathLabel}，${marked?"查看待重试对象":"查看同步失败明细"}`;
       parts.push(`<button class="${classes}" type="button" data-action="${action}" data-id="${task.id}"
         data-key="${escapeHtml(edge.key)}" data-target="${route.target}" title="${escapeHtml(actionName)}" aria-label="${escapeHtml(actionName)}">${content}</button>`);
     }
@@ -1114,12 +1219,386 @@ function drawData(task,routes){
     [kindColumn?"数据类型":null,"数据名称","数据标识","变更动作","同步结果","最近处理时间"].filter(Boolean),
     ({item,matching,state})=>{
       const time=Math.max(0,...matching.flatMap(route=>routeItems(route,item.key).map(o=>o.changed??0)));
-      const description=item.description?`<small class="row-secondary">${escapeHtml(item.description)}</small>`:"";
       const refs=item.device||item.batch?`<small class="row-secondary">${item.device?"设备 "+escapeHtml(item.device):""}${item.batch?" · "+escapeHtml(item.batch):""}</small>`:"";
-      return tr([kindColumn?escapeHtml(item.dataType??task.type):null,`${escapeHtml(item.name)}${description}`,
+      return tr([kindColumn?escapeHtml(item.dataType??task.type):null,escapeHtml(item.name),
         `${escapeHtml(item.id)}${refs}`,escapeHtml(item.action),label(state),stamp(time)].filter(cell=>cell!==null));
     },"暂无符合条件的同步数据")}`;
 }
+const NODE_STATES={success:"成功",fail:"失败",running:"同步中",blocked:"上游阻断"};
+const LINK_STATES={...NODE_STATES,reused:"本段未传输数据"};
+function topologyState(task,routes){
+  return {task,routes,branch:null,selected:null,collapsed:new Set(),filter:null,abnormal:false,query:"",
+    full:false,camera:null,bounds:null};
+}
+function foldOverview(g){
+  const {graph,roots}=graphScope(g);
+  g.collapsed=new Set(graph.links.map(l=>l.from).filter(id=>!roots.includes(id)));
+}
+function collectGraph(routes){
+  const edges=new Map(),nodes=new Set();
+  for(const route of routes){
+    const stopped=new Map();
+    for(const leg of route.legs){
+      const {edge}=leg;
+      nodes.add(edge.from);nodes.add(edge.to);
+      if(!edges.has(edge.key))edges.set(edge.key,{edge,states:new Set(),blockedBy:new Set()});
+      const result=edges.get(edge.key);
+      for(const item of legItems(leg)){
+        const state=item.status==="pending"?(stopped.has(item.key)?"blocked":"running"):
+          item.status==="covered"?"fail":item.status;
+        result.states.add(state);
+        if(state==="blocked")result.blockedBy.add(stopped.get(item.key));
+        if(state==="fail")stopped.set(item.key,edge.to);
+        if(state==="reused")stopped.delete(item.key);
+      }
+    }
+  }
+  const priority=["fail","blocked","running","success","reused"];
+  const links=[...edges.values()].map(({edge,states,blockedBy})=>({...edge,state:priority.find(s=>states.has(s))??"running",blockedBy}));
+  return {nodes:[...nodes],links};
+}
+function crossZone(link){
+  const a=ZONES[link.from],b=ZONES[link.to];
+  return Boolean(a&&b&&a[0]===b[0]&&a[1]!==b[1]&&portalLevel(link.from)===portalLevel(link.to));
+}
+function outgoingRoutes(routes,id){
+  return routes.flatMap(r=>{
+    const i=r.legs.findIndex(leg=>leg.edge.from===id);
+    return i<0?[]:[{...r,legs:r.legs.slice(i)}];
+  });
+}
+function graphOrder(graph){
+  const order=new Map(graph.nodes.map((id,i)=>[id,i]));
+  const inputs=new Map(graph.nodes.map(id=>[id,graph.links.filter(l=>l.to===id)]));
+  const levels=new Map(),stack=new Set();
+  function depth(id){
+    if(levels.has(id))return levels.get(id);
+    if(stack.has(id))return 0;
+    stack.add(id);
+    const value=Math.max(0,...inputs.get(id).map(edge=>depth(edge.from)+1));
+    stack.delete(id);levels.set(id,value);
+    return value;
+  }
+  graph.nodes.forEach(depth);
+  return [...graph.nodes].sort((a,b)=>levels.get(a)-levels.get(b)||
+    Number(inputs.get(b).some(crossZone))-Number(inputs.get(a).some(crossZone))||order.get(a)-order.get(b))
+    .map(id=>({id,depth:levels.get(id)}));
+}
+function graphScope(g){
+  const graph=collectGraph(g.routes);
+  if(g.sourceRoutes){
+    const states=new Map(collectGraph(g.sourceRoutes).links.map(l=>[l.key,l.state]));
+    graph.links.forEach(l=>{l.state=states.get(l.key)??l.state});
+  }
+  const roots=graph.nodes.filter(id=>!graph.links.some(link=>link.to===id));
+  return {graph,roots,branch:g.branch??roots[0]};
+}
+function visibleGraph(g,graph,roots){
+  let links=[];
+  /* 旧版聚焦视图：只显示选中门户的直接上下级。
+  if(g.focus){
+    links=graph.links.filter(l=>l.to===g.focus||(l.from===g.focus&&!g.focusFolded));
+  }
+  */
+  const reached=new Set(roots),queue=[...roots];
+  while(queue.length){
+    const from=queue.shift();
+    if(g.collapsed.has(from))continue;
+    for(const link of graph.links.filter(l=>l.from===from)){
+      if(g.retry&&!g.retry.core.has(link.key)&&!g.retryExpanded.has(from))continue;
+      links.push(link);
+      if(!reached.has(link.to)){reached.add(link.to);queue.push(link.to)}
+    }
+  }
+  if(g.abnormal){
+    const keep=new Set(links.filter(l=>l.state==="fail"||l.state==="blocked").map(l=>l.to));
+    for(let i=0;i<links.length;i++)for(const link of links)if(keep.has(link.to))keep.add(link.from);
+    links=links.filter(l=>keep.has(l.from)&&keep.has(l.to));
+  }
+  const ids=new Set(roots);
+  links.forEach(l=>{ids.add(l.from);ids.add(l.to)});
+  return {nodes:graph.nodes.filter(id=>ids.has(id)),links};
+}
+function nodeState(graph,id){
+  const states=graph.links.filter(l=>l.to===id).map(l=>l.state);
+  return ["fail","blocked","running","success"].find(s=>states.includes(s));
+}
+function stateChip(state){
+  return `<span class="node-status" style="--node-color:var(--${state})">${NODE_STATES[state]}</span>`;
+}
+function defaultTopologyFilter(graph,branch,rows){
+  if(nodeState(graph,branch)==="running"||graph.links.some(link=>link.blockedBy.has(branch)))return "";
+  return rows.some(row=>row.state==="fail")?"fail":"";
+}
+function graphTool(title,action,attributes=""){
+  return `<button type="button" class="tool" data-graph-action="${action}" ${attributes}>${title}</button>`;
+}
+function graphScene(g,graph,visible,mode){
+  const order=graphOrder(visible),layers=[];
+  for(const node of order)(layers[node.depth]??=[]).push(node.id);
+  const span=Math.max(1,...layers.map(l=>l.length)),positions=new Map();
+  const width=Math.max(215,(layers.length-1)*215+184),height=48+span*91;
+  const headings=layers.map((ids,i)=>{
+    ids.forEach((id,j)=>positions.set(id,{x:14+i*215,y:42+((span-ids.length)/2+j)*91}));
+    const start=ids.includes(g.task.origin)?"发起门户":"发送门户";
+    const title=i===0?start:`第${["","一","二","三","四","五","六"][i]??i}跳`;
+    return `<span class="topo-lane" style="left:${14+i*215}px">${title}</span>`;
+  }).join("");
+  const markers=Object.keys(LINK_STATES).map(s=>`<marker id="${mode}-arrow-${s}" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1L7 4L1 7" fill="none" stroke="var(--${s})" stroke-width="1.7"/></marker>`).join("");
+  const retryKeys=mode==="retry"?new Set(selectedRetryLinks().map(l=>l.edge.key)):null;
+  const wires=visible.links.map(link=>{
+    const a=positions.get(link.from),b=positions.get(link.to),x1=a.x+158,x2=b.x-2,y1=a.y+35,y2=b.y+35,m=(x1+x2)/2;
+    const path=`M${x1},${y1} C${m},${y1} ${m},${y2} ${x2},${y2}`;
+    const title=escapeHtml(`${portal(link.from)} → ${portal(link.to)} · ${LINK_STATES[link.state]}`);
+    const badge=retryKeys?.has(link.key)?`<text x="${m}" y="${(y1+y2)/2-5}" text-anchor="middle" font-size="11" font-weight="650" stroke="#f8faff" stroke-width="4" paint-order="stroke" fill="var(--fail)">重试</text>`:"";
+    const edgeControl=mode==="retry"?`<path class="topo-edge" tabindex="0" role="button" aria-label="${title}" data-graph-action="edge" data-key="${link.key}" d="${path}"><title>${title}</title></path>`:"";
+    return `<path class="topo-wire" data-link="${link.key}" d="${path}" stroke="var(--${link.state})" ${link.state==="blocked"?'stroke-dasharray="5 4"':""} marker-end="url(#${mode}-arrow-${link.state})"/>${badge}${edgeControl}`;
+  }).join("");
+  const cards=order.map(({id})=>{
+    const p=positions.get(id),state=nodeState(graph,id),children=graph.links.filter(l=>l.from===id);
+    const reused=!state&&graph.links.some(l=>l.to===id&&l.state==="reused");
+    const hasChildren=children.length>0;
+    const extraCollapsed=mode==="retry"&&!g.retryExpanded.has(id)&&children.some(l=>!g.retry.core.has(l.key));
+    const expanded=hasChildren&&!g.collapsed.has(id)&&!extraCollapsed,foldText=expanded?"收起":"展开";
+    const name=escapeHtml(portal(id)),zone=escapeHtml(ZONES[id]?.[1]??"四区");
+    const content=`<strong title="${name}">${name}</strong><span class="node-line">${escapeHtml(portalLevel(id))} · ${zone}</span>${state?stateChip(state):""}`;
+    const body=`<button class="node-select" type="button" data-graph-action="select" data-key="${id}" aria-pressed="${g.selected===id}" aria-label="查看${name}，${zone}">${content}</button>`;
+    const toggle=hasChildren?`<button class="node-toggle" type="button" data-graph-action="toggle" data-key="${id}" aria-expanded="${expanded}" aria-label="${foldText}${name}的分支">${foldText}</button>`:"";
+    const failedLink=mode==="detail"&&graph.links.find(l=>l.to===id&&l.state==="fail");
+    const details=failedLink?`<button type="button" class="node-details" data-graph-action="failure" data-key="${failedLink.key}" aria-label="查看${name}的同步失败明细">失败明细</button>`:"";
+    return `<div class="topo-card${id===g.task.origin?" origin":""}${reused?" reused":""}${g.selected===id?" selected":""}" data-node="${id}" style="left:${p.x}px;top:${p.y}px;--node-color:${state?`var(--${state})`:"#6083b9"}">${body}${details}${toggle}</div>`;
+  }).join("");
+  g.bounds={width,height,positions};
+  const camera=g.camera??{x:0,y:0,k:1};
+  return `<div class="topo-world" style="width:${width}px;height:${height}px;transform:translate(${camera.x}px,${camera.y}px) scale(${camera.k})">${headings}<svg width="${width}" height="${height}"><defs>${markers}</defs>${wires}</svg>${cards}</div>`;
+}
+function topologySide(g,graph,branch,mode){
+  if(mode==="retry"){
+    const links=selectedRetryLinks(),entries=links.filter(l=>l.edge.to===g.selected);
+    const causes=[...new Set(entries.flatMap(l=>l.units.map(u=>u.lastReason)))];
+    const count=entries.reduce((n,l)=>n+l.units.length,0);
+    const blocked=g.retry.blockedDescendants.get(g.selected)?.size??0;
+    return `<aside class="topo-side"><small>当前门户</small><h3>${escapeHtml(portal(g.selected))}</h3>
+      <p>${escapeHtml(graph.links.filter(l=>l.to===g.selected).map(l=>portal(l.from)+" → "+portal(l.to)).join("、"))}</p>
+      <p>阻断下级 ${blocked} 个</p>
+      <small>失败原因</small><p>${escapeHtml(causes.join("、")||"—")}</p><small>待重试数据</small><strong>${count} ${g.task.queryId?"批":"条"}</strong>
+      ${count?`<div>${graphTool("查看数据","data")}</div>`:""}</aside>`;
+  }
+  const descendants=collectGraph(outgoingRoutes(g.routes,branch));
+  const rows=graphOrder(descendants).filter(n=>n.id!==branch).map(({id})=>({id,state:nodeState(graph,id)}));
+  const filter=g.filter??defaultTopologyFilter(graph,branch,rows);
+  const filtered=rows.filter(r=>!filter||r.state===filter);
+  const branchLinks=branchRetryLinks(g.task,branch);
+  const retryCount=links=>links.reduce((sum,link)=>sum+link.items.length,0);
+  const canRetry=branchLinks.length&&(branch!==g.task.origin||retryCount(branchLinks)<retryCount(failureScope(g.task)));
+  return `<aside class="topo-side"><div class="topo-side-title"><strong>${escapeHtml(portal(branch))}</strong><span>共 ${rows.length} 个</span></div><h3>下级门户同步结果</h3>
+    <div class="topo-filters">
+    ${["","fail"].map(s=>graphTool((s?NODE_STATES[s]:"全部")+" "+(s?rows.filter(r=>r.state===s).length:rows.length),"filter",`data-key="${s}" aria-pressed="${filter===s}"`)).join("")}
+    <select class="select" data-graph-filter aria-label="其他状态"><option value="">其他状态</option>${["success","running","blocked"].map(s=>`<option value="${s}" ${filter===s?"selected":""}>${NODE_STATES[s]} ${rows.filter(r=>r.state===s).length}</option>`).join("")}</select></div>
+    <div class="topo-results" data-scroll-key="topo-side-${branch}">${filtered.map(r=>`<button type="button" class="topo-row" data-graph-action="locate" data-key="${r.id}"><strong>${escapeHtml(portal(r.id))}</strong>${r.state?stateChip(r.state):""}</button>`).join("")||'<p class="small-empty">暂无符合条件的下级门户</p>'}</div>
+    ${canRetry?`<div class="topo-side-foot"><button type="button" class="btn primary" data-graph-action="retry" data-key="${branch}">重试</button></div>`:""}</aside>`;
+}
+function renderTopology(g,mode){
+  const {graph,roots,branch}=graphScope(g),visible=visibleGraph(g,graph,roots);
+  const scene=graphScene(g,graph,visible,mode);
+  const deeperVisible=graph.links.some(l=>!roots.includes(l.from)&&!g.collapsed.has(l.from)&&visible.links.some(v=>v.key===l.key));
+  const foldable=g.collapsed.size||graph.links.some(l=>!roots.includes(l.from)||g.retry&&!g.retry.core.has(l.key));
+  const foldLabel=mode==="retry"&&foldable?(visible.links.length<graph.links.length?"展开分支":"收起分支"):(deeperVisible||!foldable?"收起分支":"展开分支");
+  const location=escapeHtml(mode==="retry"?retrySelection.scopeLabel:portal(roots[0]));
+  const legend=Object.entries(LINK_STATES).map(([s,title])=>`<span class="legend-${s}"><i style="--node-color:var(--${s})"></i>${title}</span>`).join("");
+  return `<section class="topo" data-graph="${mode}" data-full="${g.full}"><div class="topo-layout"><div class="topo-left">
+    <div class="topo-bar"><span class="topo-location">${location}</span>
+    ${mode==="detail"?`<input type="search" class="topo-search" id="topo-search" data-graph-search aria-label="搜索门户或分区" placeholder="搜索门户或分区" value="${escapeHtml(g.query)}">
+      ${graphTool("仅看异常","abnormal",`aria-pressed="${g.abnormal}"`)}`:""}
+    ${graphTool(foldLabel,"fold",foldable?"":"disabled")}${graphTool(g.full?"退出全屏":"全屏查看","full")}</div>
+    <div class="topo-surface" tabindex="0" aria-label="同步拓扑画布">${scene}<div class="topo-nav">${graphTool("−","minus",'aria-label="缩小"')}<output>${Math.round((g.camera?.k??1)*100)}%</output>${graphTool("＋","plus",'aria-label="放大"')}${graphTool("适配视图","fit")}${graphTool("复位","reset")}</div></div></div>
+    ${topologySide(g,graph,branch,mode)}</div><div class="topo-legend">${legend}</div></section>`;
+}
+function branchRetryLinks(task,branch){
+  const allowed=new Map(failureLinks(outgoingRoutes(view(task),branch)).map(l=>[l.edge.key,new Set(l.items.map(item=>item.key))]));
+  return failureScope(task).map(l=>({...l,items:l.items.filter(item=>allowed.get(l.edge.key)?.has(item.key))})).filter(l=>l.items.length);
+}
+function graphView(mode){return mode==="detail"?detailState?.graph:retrySelection?.graph}
+function redrawGraph(mode){if(mode==="detail")drawDetail();else drawRetry()}
+function graphElement(mode){return document.querySelector(`[data-graph="${mode}"]`)}
+function setCamera(mode,camera){
+  const g=graphView(mode),section=graphElement(mode);
+  if(!g||!section)return;
+  g.camera=camera;
+  const {x,y,k}=camera;
+  section.querySelector(".topo-world").style.transform=`translate(${x}px,${y}px) scale(${k})`;
+  section.querySelector(".topo-nav output").textContent=Math.round(k*100)+"%";
+}
+function fitGraph(mode,initial=false){
+  const g=graphView(mode),surface=graphElement(mode)?.querySelector(".topo-surface");
+  if(!g?.bounds||!surface?.clientWidth)return;
+  const {width,height}=g.bounds,w=surface.clientWidth,h=surface.clientHeight;
+  const fit=Math.max(.035,Math.min(1,(w-20)/width,(h-40)/height)),k=initial?Math.max(.72,fit):fit;
+  setCamera(mode,{x:Math.max(8,(w-width*k)/2),y:height*k>h?(h-height*k)/2:Math.max(5,(h-28-height*k)/2),k});
+}
+function prepareCamera(mode){
+  requestAnimationFrame(()=>{const g=graphView(mode);if(g&&!g.camera&&graphElement(mode))fitGraph(mode,true)});
+}
+function zoomGraph(mode,factor,px,py){
+  const g=graphView(mode),surface=graphElement(mode).querySelector(".topo-surface");
+  if(!g.camera)fitGraph(mode,true);
+  const {x,y,k}=g.camera,scale=Math.max(.035,Math.min(3,k*factor));
+  const cx=px??surface.clientWidth/2,cy=py??surface.clientHeight/2;
+  setCamera(mode,{x:cx-(cx-x)*scale/k,y:cy-(cy-y)*scale/k,k:scale});
+}
+/* 旧版卡片聚焦交互，保留供对照。
+function inspectGraph(g,id){
+  if(!g.focus)g.overviewCamera=g.camera&&{...g.camera};
+  g.focus=id;g.selected=id;g.filter="";g.camera=null;g.focusFolded=false;
+}
+function returnOverview(g){
+  g.focus=null;g.selected=null;g.camera=g.overviewCamera;g.overviewCamera=null;g.filter="";
+}
+*/
+function locateGraph(g,id){
+  const {graph}=graphScope(g),visited=new Set([id]),queue=[id];
+  while(queue.length){
+    const to=queue.shift();
+    for(const link of graph.links){
+      if(link.to!==to||visited.has(link.from))continue;
+      g.collapsed.delete(link.from);
+      visited.add(link.from);
+      queue.push(link.from);
+    }
+  }
+  g.selected=id;
+  drawDetail();
+  const surface=graphElement("detail")?.querySelector(".topo-surface"),p=g.bounds?.positions.get(id);
+  if(!surface||!p)return;
+  const k=g.camera?.k??1;
+  setCamera("detail",{x:surface.clientWidth/2-(p.x+79)*k,y:surface.clientHeight/2-(p.y+35)*k,k});
+}
+function graphAction(target){
+  const section=target.closest("[data-graph]"),mode=section?.dataset.graph;
+  if(!mode)return;
+  const g=graphView(mode),{graph,branch}=graphScope(g),{graphAction:action,key}=target.dataset;
+  const restoreFocus=document.activeElement===target;
+  if(mode==="detail"&&action==="select"){
+    g.branch=key;g.filter=null;
+  }
+  switch(action){
+    // 旧版：case "inspect":inspectGraph(g,key);break;
+    // 旧版：case "overview":returnOverview(g);break;
+    case "locate":locateGraph(g,key);return;
+    case "select":g.selected=key;break;
+    case "toggle":{
+      const active=target.getAttribute("aria-expanded")==="true";
+      if(active)g.collapsed.add(key);else g.collapsed.delete(key);
+      if(mode==="retry"){
+        if(active)g.retryExpanded.delete(key);else g.retryExpanded.add(key);
+      }
+      g.camera=null;
+      break;
+    }
+    case "fold":{
+      if(mode==="detail"){
+        if(target.textContent==="收起分支"){
+          g.branch=null;g.selected=null;g.filter=null;foldOverview(g);
+        }
+        else g.collapsed.clear();
+      }else if(target.textContent==="展开分支"){
+        g.collapsed.clear();g.retryExpanded=new Set(graph.links.map(link=>link.from));
+      }else{
+        g.retryExpanded.clear();foldOverview(g);
+      }
+      g.camera=null;break;
+    }
+    case "abnormal":g.abnormal=!g.abnormal;g.camera=null;break;
+    case "full":{
+      g.full=!g.full;
+      section.dataset.full=g.full;
+      target.textContent=g.full?"退出全屏":"全屏查看";
+      return;
+    }
+    case "filter":g.filter=key;break;
+    case "failure":openSegment(g.task,key,null);return;
+    case "edge":{
+      const edge=graph.links.find(e=>e.key===key);
+      if(edge)g.selected=edge.to;
+      break;
+    }
+    case "retry":retryNow(g.task,{branch});return;
+    case "data":retrySelection.receiver=g.selected;retrySelection.tab="data";drawRetry();return;
+    case "fit":fitGraph(mode);return;
+    case "reset":setCamera(mode,{x:8,y:8,k:1});return;
+    case "plus":case "minus":zoomGraph(mode,action==="plus"?1.2:1/1.2);return;
+  }
+  redrawGraph(mode);
+  if((action==="toggle"||action==="select")&&restoreFocus){
+    graphElement(mode)?.querySelector(`.topo-card[data-node="${key}"] [data-graph-action="${action}"]`)?.focus({preventScroll:true});
+  }
+}
+document.addEventListener("click",event=>{
+  const target=event.target.closest("[data-graph-action]");
+  if(target)graphAction(target);
+});
+document.addEventListener("change",event=>{
+  if(!event.target.matches("[data-graph-filter]"))return;
+  const mode=event.target.closest("[data-graph]").dataset.graph;
+  graphView(mode).filter=event.target.value;redrawGraph(mode);
+});
+document.addEventListener("input",event=>{
+  if(event.target.matches("[data-graph-search]"))detailState.graph.query=event.target.value;
+  const form=event.target.closest("[data-retry-search]");
+  if(form)retrySelection.groups.get(form.dataset.retrySearch).draft=event.target.value;
+});
+document.addEventListener("submit",event=>{
+  const id=event.target.dataset.retrySearch;
+  if(!id)return;
+  event.preventDefault();
+  const group=retrySelection.groups.get(id);
+  group.query=group.draft;group.page=1;drawRetry();
+});
+document.addEventListener("keydown",event=>{
+  const el=event.target;
+  if(el.matches(".topo-edge")&&(event.key==="Enter"||event.key===" ")){event.preventDefault();graphAction(el);return}
+  if(el.matches("[data-graph-search]")&&event.key==="Enter"){
+    event.preventDefault();
+    const g=detailState.graph,q=normalize(el.value);
+    if(!q)return;
+    const id=graphScope(g).graph.nodes.find(id=>normalize(portalZoneAlias(id)).includes(q)||normalize(portal(id)).includes(q));
+    if(id){g.abnormal=false;locateGraph(g,id)}
+    else{el.setCustomValidity("未找到匹配门户");el.reportValidity();el.setCustomValidity("")}
+  }
+});
+for(const [dialog,mode] of [[detail,"detail"],[retryDialog,"retry"]]){
+  dialog.addEventListener("cancel",event=>{
+    const g=graphView(mode);
+    if(g?.full){
+      event.preventDefault();g.full=false;redrawGraph(mode);
+      graphElement(mode)?.querySelector('[data-graph-action="full"]')?.focus();
+    }
+  });
+}
+let graphDrag=null;
+document.addEventListener("pointerdown",event=>{
+  const surface=event.target.closest(".topo-surface");
+  if(!surface||event.button!==0||event.target.closest("button,.topo-edge,.topo-card,.topo-nav"))return;
+  const mode=surface.closest("[data-graph]").dataset.graph,g=graphView(mode);
+  if(!g.camera)fitGraph(mode,true);
+  graphDrag={surface,mode,id:event.pointerId,x:event.clientX,y:event.clientY,camera:{...g.camera}};
+  surface.setPointerCapture(event.pointerId);surface.classList.add("dragging");event.preventDefault();
+});
+document.addEventListener("pointermove",event=>{
+  if(!graphDrag||graphDrag.id!==event.pointerId)return;
+  const {mode,x,y,camera}=graphDrag;
+  setCamera(mode,{x:camera.x+event.clientX-x,y:camera.y+event.clientY-y,k:camera.k});
+});
+for(const type of ["pointerup","pointercancel","lostpointercapture"])document.addEventListener(type,event=>{
+  if(graphDrag?.id===event.pointerId){graphDrag.surface.classList.remove("dragging");graphDrag=null}
+});
+document.addEventListener("wheel",event=>{
+  const surface=event.target.closest(".topo-surface");
+  if(!surface||!(event.ctrlKey||event.metaKey))return;
+  event.preventDefault();
+  const rect=surface.getBoundingClientRect(),delta=event.deltaY*(event.deltaMode===1?16:1);
+  zoomGraph(surface.closest("[data-graph]").dataset.graph,Math.exp(-Math.max(-500,Math.min(500,delta))*.002),event.clientX-rect.left,event.clientY-rect.top);
+},{passive:false});
 function drawDetail(preserveInputs=false){
   const task=seeds.find(t=>t.id===detailId);
   if(!task||!detailState)return;
@@ -1139,9 +1618,12 @@ function drawDetail(preserveInputs=false){
   if(task.queryId)overview.push(["查询请求号",escapeHtml(task.queryId)]);
   if(task.business)overview.push(["业务结果",escapeHtml(task.business)]);
   const tabLayout=tabs([["portals","同步门户"],["data","同步数据"]],"detail-tab",d.tab);
-  const body=d.tab==="data"?drawData(task,routes):drawPortalResults(task,routes);
-  replaceContent($("detail-body"),`<h3 class="section-title">任务总览</h3>${facts(overview)}${state==="covered"?note(COVERED):""}
-    <p class="toast-inline" id="detail-feedback" aria-live="polite">${escapeHtml(task.feedback)}</p>${tabLayout}${body}`,preserveInputs);
+  d.graph.routes=routes;
+  const body=d.tab==="data"?drawData(task,routes):renderTopology(d.graph,"detail");
+  const context=`<section class="graph-overview" aria-labelledby="graph-overview-title"><h3 id="graph-overview-title">任务总览</h3>${facts(overview)}</section>`;
+  replaceContent($("detail-body"),context+(state==="covered"?note(COVERED):"")+
+    `<p class="toast-inline" id="detail-feedback" aria-live="polite">${escapeHtml(task.feedback)}</p>${tabLayout}${body}`,preserveInputs);
+  prepareCamera("detail");
 }
 function openDetails(task,tab){
   if(!task||!view(task).length)return;
@@ -1149,7 +1631,8 @@ function openDetails(task,tab){
   closePortals();
   detailId=task.id;
   detailState={tab,keyword:tab==="data"?criteria.data:"",portalName:"",portalLevel:"",portalStatus:"",portalPage:1,
-    dataStatus:"",dataPage:1,checked:new Set()};
+    dataStatus:"",dataPage:1,checked:new Set(),graph:topologyState(task,view(task))};
+  foldOverview(detailState.graph);
   drawDetail();
   $("detail-body").scrollTop=0;
   if(!detail.open)detail.showModal();
@@ -1206,61 +1689,104 @@ function drawSegment(){
     <span>${escapeHtml(portal(edge.from))} → ${escapeHtml(portal(edge.to))}</span>${label(summarize(items))}</p>
     ${tabs([["failures",`失败明细（${failed.length}）`],["history",`重试记录（${history.length}）`]],"segment-tab",tab)}${result}`);
 }
-function selectedRetryLinks(){
-  const {task,targets,edgeKey,itemKey}=retrySelection;
-  return failureScope(task,targets,edgeKey).map(link=>{
-    const items=itemKey?link.items.filter(item=>item.key===itemKey):link.items;
+function scopedRetryLinks(task,{targets=null,edgeKey=null,itemKey=null,branch=null,allowed=null}={}){
+  const base=branch?branchRetryLinks(task,branch):failureScope(task,targets,edgeKey);
+  return base.map(link=>{
+    const items=link.items.filter(item=>(!itemKey||item.key===itemKey)&&(!allowed||allowed.get(link.edge.key)?.has(item.key)));
     return {...link,items,units:retryUnits(task,items)};
   }).filter(link=>link.items.length);
 }
-function retryPortalRows(links){
-  const {task,targets,edgeKey}=retrySelection;
-  const byEdge=new Map(links.map(link=>[link.edge.key,link.items]));
-  return view(task).filter(route=>(!targets||targets.has(route.target))&&
-    (!edgeKey||route.legs.some(leg=>leg.edge.key===edgeKey))).map(route=>{
-    const segments=route.legs.flatMap(leg=>{
-      const items=byEdge.get(leg.edge.key)?.filter(item=>leg.keys.includes(item.key));
-      return items?.length?[{edge:leg.edge,units:retryUnits(task,items)}]:[];
-    });
-    return {route,segments};
-  }).sort((a,b)=>Number(b.segments.length>0)-Number(a.segments.length>0));
+function selectedRetryLinks(){
+  return scopedRetryLinks(retrySelection.task,retrySelection);
+}
+function buildRetryTopology(routes,links){
+  const keys=new Map(links.map(link=>[link.edge.key,new Set(link.items.map(item=>item.key))]));
+  const core=new Set(),blockedDescendants=new Map();
+  const paths=routes.flatMap(route=>{
+    const blockedByItem=new Map();
+    let lastFailure=-1,lastBlocked=-1;
+    for(const [index,leg] of route.legs.entries()){
+      for(const item of legItems(leg)){
+        if(keys.get(leg.edge.key)?.has(item.key)){
+          blockedByItem.set(item.key,leg.edge.to);
+          lastFailure=index;
+        }else if(item.status==="pending"){
+          const blocker=blockedByItem.get(item.key);
+          if(!blocker)continue;
+          if(!blockedDescendants.has(blocker))blockedDescendants.set(blocker,new Set());
+          blockedDescendants.get(blocker).add(leg.edge.to);
+          lastBlocked=index;
+        }else{
+          blockedByItem.delete(item.key);
+        }
+      }
+    }
+    if(lastFailure<0)return [];
+    const mainPath=route.legs.slice(0,lastFailure+1);
+    mainPath.forEach(leg=>core.add(leg.edge.key));
+    return [{...route,legs:route.legs.slice(0,Math.max(lastFailure,lastBlocked)+1)}];
+  });
+  return {paths,core,blockedDescendants};
+}
+function receivingGroups(links){
+  const groups=new Map();
+  for(const link of links){
+    const id=link.edge.to;
+    if(!groups.has(id))groups.set(id,{id,from:new Set(),units:[]});
+    const group=groups.get(id);
+    group.from.add(link.edge.from);
+    group.units.push(...link.units);
+  }
+  return [...groups.values()].sort((a,b)=>b.units.length-a.units.length);
+}
+function retryDataGroup(group){
+  const d=retrySelection,{task}=d;
+  const {id,from,units}=group;
+  if(!d.groups.has(id))d.groups.set(id,{page:1,query:"",draft:"",open:false});
+  const state=d.groups.get(id),open=state.open;
+  const title=`<strong>${escapeHtml(portal(id))}</strong><small>来自 ${escapeHtml([...from].map(portal).join("、"))}</small>`;
+  const header=`<button type="button" class="retry-group-head" data-action="retry-group" data-key="${id}" aria-expanded="${open}">${open?"▾":"▸"} ${title}</button>`;
+  if(!open)return `<section class="retry-group">${header}</section>`;
+  const query=normalize(state.query);
+  const rows=units.filter(u=>!query||[u.name,u.id].some(v=>normalize(v).includes(query)));
+  const form=`<form class="retry-search" data-retry-search="${id}"><input id="retry-search-${id}" type="search" aria-label="搜索${escapeHtml(portal(id))}数据" placeholder="输入数据名称或标识" value="${escapeHtml(state.draft)}"><button type="submit" class="btn">查询</button>${button("重置","retry-search-reset",null,id)}</form>`;
+  const table=pagedTable(rows,state,"page","retry-data-page",[task.queryId?"批次名称":"数据名称",task.queryId?"批次标识":"数据标识","同步状态","最近失败原因","最近处理时间"],u=>
+    tr([escapeHtml(u.name),escapeHtml(u.id),label("fail"),escapeHtml(u.lastReason),stamp(Math.max(...u.items.map(i=>i.changed??0)))]),"暂无符合条件的数据",10);
+  return `<section class="retry-group" data-receiver="${id}">${header}<div class="retry-group-body">${form}${table}</div></section>`;
 }
 function drawRetry(preserveInputs=false){
   if(!retrySelection)return;
-  const d=retrySelection,{task}=d;
-  const list=selectedRetryLinks();
-  const items=list.reduce((sum,link)=>sum+link.units.length,0);
-  const targets=new Set(list.flatMap(link=>[...link.targets]));
-  $("retry-summary").innerHTML=items?`<strong>${targets.size}</strong> 个目标门户 · <strong>${items}</strong> ${task.queryId?"个失败批次":"个失败对象"}`:"";
-  $("submit-retry").disabled=!items;
-  const rows=retryPortalRows(list);
-  const viewed=rows.find(row=>row.route.target===d.viewTarget&&row.segments.length)??rows.find(row=>row.segments.length);
-  const segment=viewed?.segments.find(entry=>entry.edge.key===d.viewEdge)??viewed?.segments[0];
-  if(viewed&&segment&&(d.viewTarget!==viewed.route.target||d.viewEdge!==segment.edge.key)){
-    Object.assign(d,{viewTarget:viewed.route.target,viewEdge:segment.edge.key,page:1});
+  const d=retrySelection,links=selectedRetryLinks(),{task}=d;
+  const groups=receivingGroups(links);
+  $("retry-summary").textContent=task.type+"同步 · 发起门户 "+portal(task.origin);
+  $("submit-retry").hidden=$("submit-retry").disabled=!links.length;
+  const tabBar=tabs([["portals","重试门户"],["data","待重试数据"]],"retry-tab",d.tab,"重试内容");
+  let body;
+  if(d.tab==="data"){
+    const single=Boolean(d.receiver),visible=single?groups.filter(group=>group.id===d.receiver):groups;
+    body=`<div class="retry-data-toolbar">${button("‹ 返回重试门户","retry-tab",null,null,'data-tab="portals"')} ${single?"":`<strong>全部门户</strong><small>${groups.length} 个门户</small>`}<span class="retry-scope">${escapeHtml(d.scopeLabel)}</span></div>
+       ${visible.map(retryDataGroup).join("")||'<p class="inline-empty">暂无待重试数据</p>'}`;
+  }else{
+    d.graph.retry=buildRetryTopology(d.graph.sourceRoutes,links);
+    d.graph.routes=d.graph.retry.paths;
+    if(links.length&&!d.graph.routes.some(route=>route.legs.some(({edge})=>edge.from===d.graph.selected||edge.to===d.graph.selected))){
+      d.graph.selected=groups[0].id;
+    }
+    body=links.length?renderTopology(d.graph,"retry"):'<p class="inline-empty">暂无可重试的失败链路</p>';
   }
-  const portals=pagedTable(rows,d,"portalPage","retry-portal-page",
-    ["目标门户","同步链路",task.queryId?"待重试批次数":"待重试对象数","操作"],row=>{
-      const {route,segments}=row, active=row===viewed;
-      const marks=new Set(segments.map(entry=>entry.edge.key));
-      const units=segments.reduce((sum,entry)=>sum+entry.units.length,0);
-      return tr([escapeHtml(portal(route.target)),drawPortalChain(task,route,marks),units,
-        units?button(active?"当前查看":"查看对象","select-retry-portal",task,null,`data-target="${route.target}" aria-pressed="${active}"`):"—"],
-        `data-retry-portal="${route.target}"${active?' class="selected-route"':""}`);
-    },"暂无目标门户",6);
-  const fields=task.queryId?["回传批次","批次标识","最近失败原因"]:["对象名称","对象标识","最近失败原因"];
-  const unitRows=pagedTable(segment?.units??[],d,"page","retry-page",fields,unit=>
-    tr([escapeHtml(unit.name),escapeHtml(unit.id),escapeHtml(unit.lastReason)]),"暂无待重试对象");
-  const context=segment?`<p class="compact-note">${escapeHtml(portal(viewed.route.target))} · ${escapeHtml(portal(segment.edge.from))} → ${escapeHtml(portal(segment.edge.to))}</p>`:"";
-  replaceContent($("retry-body"),`<section class="retry-section"><h3 class="retry-section-head">重试门户</h3><div class="retry-links">${portals}</div></section>
-    <section class="retry-section"><h3 class="retry-section-head">${task.queryId?"待重试批次":"待重试对象"}</h3>
-    ${context}${unitRows}</section>`,preserveInputs);
+  replaceContent($("retry-body"),tabBar+body,preserveInputs);
+  prepareCamera("retry");
 }
-function openRetry(task,config={}){
+function openRetry(task){
   if(!task)return;
-  retrySelection={task,targets:config.targets??null,edgeKey:config.edgeKey??null,itemKey:config.itemKey??null,
-    viewTarget:null,viewEdge:config.edgeKey??null,page:1,portalPage:1};
-  if(!selectedRetryLinks().length){retrySelection=null;return}
+  const links=scopedRetryLinks(task);
+  if(!links.length){message("暂无可重试的失败数据");return}
+  const graph=topologyState(task,[]);
+  graph.sourceRoutes=view(task);
+  graph.retryExpanded=new Set();
+  const allowed=new Map(links.map(l=>[l.edge.key,new Set(l.items.map(item=>item.key))]));
+  retrySelection={task,graph,scopeLabel:"本记录全部失败链路",tab:"portals",receiver:null,groups:new Map(),allowed};
+  graph.selected=receivingGroups(links)[0].id;
   drawRetry();
   $("retry-body").scrollTop=0;
   retryDialog.showModal();
@@ -1275,6 +1801,14 @@ function startRetry(){
   if(!retrySelection)return;
   const {task}=retrySelection, links=selectedRetryLinks();
   if(!links.length){drawRetry();return}
+  retryDialog.close();
+  submitRetry(task,links);
+}
+function retryNow(task,scope){
+  if(task)submitRetry(task,scopedRetryLinks(task,scope));
+}
+function submitRetry(task,links){
+  if(!links.length){message("暂无可重试的失败数据");return}
   const now=Date.now();
   for(const {edge,items,units} of links){
     const attempt={at:now,actor:role.label,units,outcomes:new Map()};
@@ -1286,9 +1820,8 @@ function startRetry(){
       item.failOnce=false;
     }
   }
-  retryDialog.close();
   drawTable();
-  if(segmentDialog.open)drawSegment();
+  if(segmentDialog.open&&segmentSelection?.task===task)drawSegment();
   message("已提交重试，请查看同步状态");
 }
 function initializationDependency(task){
@@ -1303,7 +1836,7 @@ function releasePending(task,now){
       const items=legItems(leg), previous=route.legs[index-1];
       for(const item of items){
         if(item.status!=="pending")continue;
-        if(previous&&previous.edge.items.get(item.key)?.status!=="success")continue;
+        if(previous&&!previous.reused.has(item.key)&&previous.edge.items.get(item.key)?.status!=="success")continue;
         if(!previous&&!task.init)continue;
         scheduleItem(leg.edge,item,now+(task.init?550:1050));
         changed=true;
@@ -1366,6 +1899,7 @@ const BASE_RECORDS={
   "整包":["PKG",["边缘网关升级整包","配网采集终端升级整包"]],
   "设备台账":["TERM",["配电监测终端","低压采集终端","边缘通信网关","智能巡检终端","网关采集子设备","低压监测子设备","台区采集子设备","计量关联终端"]]
 };
+const MANUAL_SCOPE_CONFLICT="所选数据没有共同的目标门户，已取消勾选冲突数据。请调整已选数据后重试。";
 function lowerTargets(origin){
   return PLATFORM.filter(([id])=>id!==origin&&ancestors(id).includes(origin)&&permitted(id)).map(row=>row[0]);
 }
@@ -1451,8 +1985,8 @@ function manualAvailableData(groups,total){
   const categories=Object.keys(MANUAL_CATALOG).map(category=>[category,category]);
   const types=(MANUAL_CATALOG[manual.category]??[]).map(type=>[type,type]);
   const disabled=!manual.type;
-  const noData="当前门户没有此类型的可补同步数据";
-  const empty=!manual.category?"请选择同步分类！":disabled?"请选择同步类型！":eligible.length?"暂无符合条件的数据":noData;
+  const noData="当前门户没有此类型的可补同步数据，请选择其他同步类型。";
+  const empty=!manual.category?"请先选择同步分类。":disabled?"请选择同步类型。":eligible.length?"暂无符合条件的数据，请调整查询条件。":noData;
   const typeAndFilters=`<form class="manual-filters" id="manual-data-filters">
     ${selectField("manual-category","同步分类",categories,manual.category,"请选择同步分类")}
     ${selectField("manual-type","同步类型",types,manual.type,"请选择同步类型",!manual.category)}
@@ -1495,7 +2029,7 @@ function manualScopeValue(total,labels){
 function manualTargets(groups,dataSummary){
   const eligible=manualBatchTargets(groups);
   const matched=eligible.filter(id=>normalize(portal(id)).includes(normalize(manual.targetQuery)));
-  const empty=eligible.length?"暂无符合条件的目标门户":"所选数据没有共同可同步的目标门户，请返回上一步调整已选数据。";
+  const empty=eligible.length?"暂无符合条件的目标门户，请调整查询条件。":"所选数据没有共同的目标门户，请返回「选数据」调整已选数据。";
   return `<div class="manual-summary">${facts([["同步数据",dataSummary]])}</div>
     <form class="detail-controls" id="manual-target-filters">${textField("manual-target-name","门户名称",manual.targetQuery,"请输入目标门户名称",true)}
       <button type="submit" class="btn">筛选</button>${actionButton("重置","manual-target-reset")}</form>
@@ -1512,8 +2046,7 @@ function manualConfirm(groups,dataSummary){
     ["目标门户",manualScopeValue(`${targets.length} 个`,targets.map(portal))]
   ]);
   const records=groups.length>1?`本次将生成 ${groups.length} 条同步记录。`:"";
-  return `<div class="manual-summary">${summary}</div>${records?`<p class="compact-note">${records}</p>`:""}
-    ${manual.feedback?`<p class="notice" role="alert">${escapeHtml(manual.feedback)}</p>`:""}`;
+  return `<div class="manual-summary">${summary}</div>${records?`<p class="compact-note">${records}</p>`:""}`;
 }
 function manualResult(){
   const submitted=manual.submitted;
@@ -1531,7 +2064,8 @@ function drawManual(preserveInputs=false){
   const steps=["选数据","选目标门户","确认提交"];
   const dataSummary=manualScopeValue(`${groups.length} 种类型，共 ${total} 条`,groups.map(({type,items})=>`${type} ${items.length} 条`));
   const content=step===1?manualData(groups,total):step===2?manualTargets(groups,dataSummary):step===3?manualConfirm(groups,dataSummary):manualResult();
-  replaceContent($("manual-body"),`${step<4?`<ol class="steps">${steps.map((text,i)=>`<li${i+1===step?' aria-current="step"':""}>${i+1}. ${text}</li>`).join("")}</ol>`:""}${content}`,preserveInputs);
+  const feedback=step<4&&manual.feedback?`<p class="notice" role="alert">${escapeHtml(manual.feedback)}</p>`:"";
+  replaceContent($("manual-body"),`${step<4?`<ol class="steps">${steps.map((text,i)=>`<li${i+1===step?' aria-current="step"':""}>${i+1}. ${text}</li>`).join("")}</ol>`:""}${feedback}${content}`,preserveInputs);
   const footer=step===4?`${actionButton("关闭","manual-close")}${actionButton("继续发起","manual-continue")}
     ${manual.submitted.length===1?actionButton("查看同步记录","manual-view",true):""}`:
     `${actionButton(step===1?"取消":"上一步",step===1?"manual-close":"manual-back")}${actionButton(step===3?"确认发起":"下一步",step===3?"manual-submit":"manual-next",true,step===1?!groups.length:!manual.targets.size)}`;
@@ -1548,7 +2082,7 @@ function changeManualSource(category,type=""){
   if(category&&!Object.hasOwn(MANUAL_CATALOG,category))return;
   if(type&&!MANUAL_CATALOG[category]?.includes(type))return;
   if(manual.listTab==="selected")rememberManualList();
-  Object.assign(manual,{category,type,criteria:{name:"",code:""},dataPage:1,listTab:"available"});
+  Object.assign(manual,{category,type,criteria:{name:"",code:""},dataPage:1,listTab:"available",feedback:""});
   delete manual.drafts.available;
   drawManual();
 }
@@ -1565,11 +2099,16 @@ function submitManual(){
   const groups=manualGroups(), targetIds=[...manual.targets];
   const eligible=manualBatchTargets(groups);
   const allAvailable=groups.every(({type,items})=>{
-    const ids=new Set(inventory(type).map(item=>item.id));
-    return items.every(item=>ids.has(item.id));
+    const current=new Map(inventory(type).map(item=>[item.id,item]));
+    return items.every(item=>current.has(item.id)&&current.get(item.id).version===item.version);
   });
-  if(!groups.length||!targetIds.length||!allAvailable||targetIds.some(target=>!eligible.includes(target))){
-    manual.feedback="已选数据或目标门户已变化，请返回上一步重新选择。";
+  if(!groups.length||!allAvailable){
+    manual.feedback="选中的数据已变更或不再可同步，请返回「选数据」重新选择。";
+    drawManual();
+    return;
+  }
+  if(!targetIds.length||targetIds.some(target=>!eligible.includes(target))){
+    manual.feedback="目标门户已不在可同步范围内，请返回「选目标门户」重新选择。";
     drawManual();
     return;
   }
@@ -1707,7 +2246,8 @@ function drawManagement(){
   replaceContent($("management-rows"),display.length?display.map(target=>{
     const records=initializationRecords(target);
     const action=records.length?button("查看初始化记录","initialization-records",null,target):button("初始化同步","init-open",null,target);
-    return tr([escapeHtml(portal(target)),escapeHtml(portalLevel(target)),pathBetween(role.portal,target).map(portal).map(escapeHtml).join(" → "),
+    const path=[PORTALS[target].parent,target].map(portal).map(escapeHtml).join(" → ");
+    return tr([escapeHtml(portal(target)),escapeHtml(portalLevel(target)),path,
       records.length?label(initializationStatus(records)):"未初始化",action],`data-management-target="${target}"`);
   }).join(""):'<tr><td colspan="5" class="empty">暂无符合条件的下级门户</td></tr>');
   $("management-total").textContent="共 "+targets.length+" 个门户";
@@ -1742,9 +2282,23 @@ function changePage(state,key,step,redraw){
 }
 function selectManualItems(items,checked){
   const picks=activePicks();
+  const groups=manualGroups();
+  let common=groups.length?manualBatchTargets(groups):null;
+  manual.feedback="";
   for(const item of items){
-    if(checked)picks.set(item.id,item);
-    else picks.delete(item.id);
+    if(!checked){
+      picks.delete(item.id);
+      continue;
+    }
+    if(picks.has(item.id))continue;
+    const eligible=eligibleTargets(manual.type,[item]);
+    const next=common===null?eligible:common.filter(id=>eligible.includes(id));
+    if(!next.length){
+      manual.feedback=MANUAL_SCOPE_CONFLICT;
+      continue;
+    }
+    picks.set(item.id,item);
+    common=next;
   }
   drawManual(true);
 }
@@ -1925,20 +2479,25 @@ document.addEventListener("click",event=>{
       break;
     case "segment-page":changePage(segmentSelection,"page",step,drawSegment);break;
     case "retry":openRetry(task);break;
-    case "retry-all":openRetry(task);break;
-    case "retry-portal":openRetry(task,{targets:new Set([key])});break;
-    case "retry-selected":openRetry(current,{targets:new Set(detailState.checked)});break;
-    case "retry-segment":openRetry(task,{edgeKey:key,targets:target?new Set([target]):null});break;
-    case "select-retry-portal":
-    case "select-retry-segment":
-      Object.assign(retrySelection,{viewTarget:target,viewEdge:action==="select-retry-segment"?key:null,page:1});
-      drawRetry(true);
-      break;
-    case "retry-page":changePage(retrySelection,"page",step,()=>drawRetry(true));break;
-    case "retry-portal-page":
-      changePage(retrySelection,"portalPage",step,()=>drawRetry(true));
-      $("retry-body").querySelector(".retry-links .paged-table")?.scrollTo(0,0);
-      break;
+    case "retry-all":retryNow(task);break;
+    case "retry-portal":retryNow(task,{targets:new Set([key])});break;
+    case "retry-selected":retryNow(current,{targets:new Set(detailState.checked)});break;
+    case "retry-segment":retryNow(task,{edgeKey:key,targets:target?new Set([target]):null});break;
+    case "retry-tab":
+      retrySelection.tab=tab;
+      if(tab==="data")retrySelection.receiver=null;
+      drawRetry();break;
+    case "retry-group":{
+      const group=retrySelection.groups.get(key);
+      group.open=!group.open;drawRetry();break;
+    }
+    case "retry-search-reset":
+      Object.assign(retrySelection.groups.get(key),{query:"",draft:"",page:1});
+      drawRetry();break;
+    case "retry-data-page":{
+      const group=retrySelection.groups.get(b.closest("[data-receiver]").dataset.receiver);
+      changePage(group,"page",step,drawRetry);break;
+    }
     case "close-retry":retryDialog.close();break;
     case "submit-retry":startRetry();break;
     case "manual-start":openManual();break;
@@ -1963,6 +2522,7 @@ document.addEventListener("click",event=>{
     case "manual-return-type":changeManualSource(TYPE_TO_CATEGORY[key],key);break;
     case "manual-remove":
       manual.picks.get(type)?.delete(key);
+      manual.feedback="";
       drawManual(true);
       break;
     case "manual-next":
@@ -1971,6 +2531,11 @@ document.addEventListener("click",event=>{
         const groups=manualGroups();
         if(!groups.length)break;
         const eligible=manualBatchTargets(groups);
+        if(!eligible.length){
+          manual.feedback="所选数据没有共同的目标门户，请调整已选数据。";
+          drawManual(true);
+          break;
+        }
         manual.targets=new Set([...manual.targets].filter(target=>eligible.includes(target)));
       }else if(manual.step!==2||!manual.targets.size)break;
       manual.feedback="";
@@ -1978,7 +2543,7 @@ document.addEventListener("click",event=>{
       drawManual();
       $("manual-body").scrollTop=0;
       break;
-    case "manual-back":manual.step--;drawManual();$("manual-body").scrollTop=0;break;
+    case "manual-back":manual.step--;manual.feedback="";drawManual();$("manual-body").scrollTop=0;break;
     case "manual-submit":submitManual();break;
     case "manual-continue":openManual();break;
     case "manual-view":{
