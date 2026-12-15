@@ -191,7 +191,11 @@ input[type=checkbox]{accent-color:var(--blue);vertical-align:middle}
 .management-title{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
 .management-title h1{font-size:17px;margin:0}
 .management-title input{max-width:260px}
-.management-table .record-table{min-width:660px}
+.management-table .record-table{min-width:1200px}
+.management-table th:nth-child(8){width:160px}
+.management-table th:last-child{width:128px}
+.management-status{display:inline-block;border:1px solid #e4e8ed;border-radius:3px;padding:2px 7px;background:#f5f6f8;color:#59687a;line-height:16px}
+.management-status.active{border-color:#dfecd9;background:#eef7e9;color:#387a27}
 #detail-feedback:empty{display:none}
 .note-line{margin:7px 0}
 .inline-empty{border:1px solid var(--edge);border-radius:3px;padding:18px;text-align:center;color:#647386}
@@ -390,7 +394,12 @@ input[type=checkbox]{accent-color:var(--blue);vertical-align:middle}
 <main id="portal-management" aria-label="级联门户管理" hidden>
   <div class="management-title"><h1>级联门户管理</h1><input type="search" id="management-keyword" placeholder="搜索门户名称" aria-label="搜索下级门户名称"></div>
   <div class="tableframe management-table" aria-label="下级门户列表" tabindex="0"><table class="record-table">
-    <thead><tr><th scope="col">门户名称</th><th scope="col">层级</th><th scope="col">级联路径</th><th scope="col">初始化状态</th><th scope="col">操作</th></tr></thead>
+    <thead><tr>
+      <th scope="col">门户名称</th><th scope="col">上级门户</th><th scope="col">门户ID</th>
+      <th scope="col">门户简称</th><th scope="col">所属单位</th><th scope="col">纳管节点数</th>
+      <th scope="col">在线状态</th><th scope="col">首次启用日期</th><th scope="col">启用状态</th>
+      <th scope="col">初始化状态</th><th scope="col">操作</th>
+    </tr></thead>
     <tbody id="management-rows"></tbody>
   </table></div>
   <footer class="pager"><span id="management-total"></span><div class="pagebuttons" id="management-pager"></div></footer>
@@ -453,6 +462,15 @@ const ZONES = {
   net:["网级","四区"],net3:["网级","三区"],gd:["广东","四区"],gd3:["广东","三区"],gd2:["广东","二区"],
   gx:["广西","四区"],gx3:["广西","三区"],qy4:["清远","四区"],qy3:["清远","三区"],fs:["佛山","四区"],nn:["南宁","四区"]
 };
+const MANAGEMENT_PORTAL_DATA = Object.fromEntries(PLATFORM.map(([id,name,,level],index)=>{
+  const shortName=name.replace(/(?:省|市)?门户$/,"");
+  const unit=ZONES[id]?.[0]??shortName;
+  const enabled=!["ehv","qy3"].includes(id);
+  const online=enabled&&id!=="yn";
+  const organization=level==="分省"?unit+"电网公司":level==="地市"?unit+"供电局":unit;
+  return [id,{portalId:String(100000+index),shortName,organization,online,enabled,
+    nodeCount:enabled?index%20+1:null,firstEnabledAt:enabled?"2026-11-01 09:00:00":null}];
+}));
 function portalZoneAlias(id){
   if(ZONES[id])return ZONES[id].join("");
   return PORTALS[id]?portal(id).replace(/(?:省|市)?门户$/,"")+"四区":"—";
@@ -2237,6 +2255,12 @@ function showPage(management){
   closePortalFilters();
   if(management)drawManagement();
 }
+function portalManagementStatus(active,on,off){
+  return `<span class="management-status${active?" active":""}">${active?on:off}</span>`;
+}
+function canInitializePortal(target){
+  return role.portal==="net"&&MANAGEMENT_PORTAL_DATA[target]?.online&&lowerTargets(role.portal).includes(target);
+}
 function drawManagement(){
   const keyword=normalize($("management-keyword").value);
   const targets=lowerTargets(role.portal).filter(id=>!keyword||normalize(portal(id)).includes(keyword));
@@ -2245,17 +2269,22 @@ function drawManagement(){
   const display=targets.slice((managementPage-1)*objectPageSize,managementPage*objectPageSize);
   replaceContent($("management-rows"),display.length?display.map(target=>{
     const records=initializationRecords(target);
-    const action=records.length?button("查看初始化记录","initialization-records",null,target):button("初始化同步","init-open",null,target);
-    const path=[PORTALS[target].parent,target].map(portal).map(escapeHtml).join(" → ");
-    return tr([escapeHtml(portal(target)),escapeHtml(portalLevel(target)),path,
-      records.length?label(initializationStatus(records)):"未初始化",action],`data-management-target="${target}"`);
-  }).join(""):'<tr><td colspan="5" class="empty">暂无符合条件的下级门户</td></tr>');
+    const data=MANAGEMENT_PORTAL_DATA[target];
+    const action=records.length?button("查看初始化记录","initialization-records",null,target):
+      canInitializePortal(target)?button("初始化同步","init-open",null,target):"—";
+    return tr([
+      escapeHtml(portal(target)),escapeHtml(portal(PORTALS[target].parent)),escapeHtml(data.portalId),
+      escapeHtml(data.shortName),escapeHtml(data.organization),data.nodeCount??"—",
+      portalManagementStatus(data.online,"在线","离线"),escapeHtml(data.firstEnabledAt??"—"),
+      portalManagementStatus(data.enabled,"启用","停用"),records.length?label(initializationStatus(records)):"未初始化",action
+    ],`data-management-target="${target}"`);
+  }).join(""):'<tr><td colspan="11" class="empty">暂无符合条件的下级门户</td></tr>');
   $("management-total").textContent="共 "+targets.length+" 个门户";
   replaceContent($("management-pager"),`${actionButton("上一页","management-prev",false,managementPage===1)}
     <span>第 ${managementPage} / ${pages} 页</span>${actionButton("下一页","management-next",false,managementPage===pages)}`);
 }
 function openInitialization(target){
-  if(!lowerTargets(role.portal).includes(target)||initializationRecords(target).length)return;
+  if(!canInitializePortal(target)||initializationRecords(target).length)return;
   initTarget=target;
   const types=initializationTypes(target);
   $("init-body").innerHTML=facts([["发起门户",escapeHtml(portal(role.portal))],["目标门户",escapeHtml(portal(target))],["同步类型数",types.length+" 种"]])+
@@ -2265,7 +2294,7 @@ function openInitialization(target){
 }
 function submitInitialization(){
   const target=initTarget;
-  if(!target||!lowerTargets(role.portal).includes(target)||initializationRecords(target).length)return;
+  if(!canInitializePortal(target)||initializationRecords(target).length)return;
   const records=createInitialization(role.portal,target);
   records.forEach(task=>releasePending(task,Date.now()));
   initDialog.close();
