@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>物联网平台 - 边缘节点详情</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#152643;font:14px "Microsoft YaHei",sans-serif;--blue:#2356ff;--line:#e9edf7}
+button,input{font:inherit;color:inherit}button{cursor:pointer;background:white;border:0}button:hover{color:var(--blue)}
+header,.tabs,.bar,nav,form,footer,label{display:flex;align-items:center}
+header{height:41px;gap:17px;padding:0 20px 0 12px;border-bottom:1px solid #dae0ef;font-size:13px}
+header strong{font-size:18px;letter-spacing:1px;margin-right:auto}
+.grid{width:19px;height:19px;background:repeating-linear-gradient(90deg,var(--blue) 0 5px,transparent 5px 7px);mask:repeating-linear-gradient(#000 0 5px,transparent 5px 7px)}
+.box,.btn,label,input{border:1px solid #d7dfed;border-radius:4px;padding:0 14px;line-height:32px}
+.search,.notice{background:#f4f6fc;color:#8f9bb2;border-radius:20px;padding:7px 15px;width:18%}
+.notice{background:#eef1ff;color:var(--blue);width:auto}.avatar{background:#dfe6fd;border-radius:50%;padding:6px 8px;color:#3452ab}
+.tabs{height:38px;align-items:end;box-shadow:0 3px 9px #233d7914;gap:4px;padding-left:4px}
+.tabs span{width:180px;text-align:center;line-height:29px;background:#edf0fd;border:1px solid var(--line);border-radius:6px 6px 0 0;position:relative;font-size:13px}
+.tabs b{position:absolute;right:18px;font-weight:400}.tabs .active{background:white;color:var(--blue);border-bottom-color:white}
+main{margin:6px 20px 0}.bar{border-bottom:1px solid var(--line);height:54px;gap:24px}
+h1{font-size:19px;color:#111b30;white-space:nowrap;font-weight:600;margin:0}
+h1 span{display:inline-block;width:120px;font-weight:400;color:#455675;font-size:15px;vertical-align:2px}
+h1 i{font-style:normal;color:#bec8dc;margin:0 13px;font-weight:400}
+nav{position:relative;gap:12px;height:100%}nav:before{content:"";height:20px;width:1px;background:#d9dfec;margin-right:10px}
+.group,.trigger{height:100%;position:relative}.trigger{padding:0 12px;font-size:15px;border-bottom:2px solid transparent}
+.trigger:after{content:"";display:inline-block;width:6px;height:6px;border:solid currentColor;border-width:0 1px 1px 0;transform:rotate(45deg);vertical-align:3px;margin-left:10px}
+.trigger[aria-expanded=true]:after{transform:rotate(225deg);vertical-align:0}
+.trigger[aria-expanded=true],.trigger.current{color:var(--blue)}.trigger.current{border-color:var(--blue);font-weight:600}
+.menu{position:absolute;top:100%;left:0;z-index:2;min-width:165px;background:white;border:1px solid var(--line);border-radius:5px;box-shadow:0 5px 18px #152f6426;padding:5px}
+.menu button{text-align:left;display:block;width:100%;padding:10px 12px;border-radius:3px}
+.menu button:hover,.menu button.current{background:#eff4ff;color:var(--blue)}.menu button.current:after{content:"✓";float:right}
+section{height:calc(100dvh - 139px);min-height:330px;display:flex;flex-direction:column}
+[hidden]{display:none!important}form{padding:18px 0 24px;gap:12px}label{padding:0 0 0 13px;margin-right:auto}
+input{width:235px;border:0;border-radius:0;border-left:1px solid #d7dfed;margin-left:12px;padding:0 9px;height:32px}
+input::placeholder{color:#a0abc0}label:focus-within{border-color:var(--blue)}input:focus{outline:none}
+.primary,.primary:hover{background:var(--blue);border-color:var(--blue);color:white}.primary:hover{background:#416bff}
+.list{flex:1;overflow:auto;border:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:13px;text-align:left}
+th,td{padding:0 12px;height:47px;border-bottom:1px solid var(--line)}th{background:#f7f9fe;color:#455678;height:49px;border-right:1px solid var(--line)}
+tr:hover td{background:#fafcff}.online{color:#129569}.online:before{content:"";display:inline-block;width:7px;height:7px;background:currentColor;border-radius:50%;margin-right:6px}
+.empty{text-align:center;margin-top:12vh;color:#8d9cb3}footer{gap:16px;height:76px}footer span{margin-right:auto}footer em{font-style:normal;color:var(--blue)}footer i{color:#b9c4da;font-size:18px}
+@media(max-width:900px){header .search,header .box{display:none}.bar{gap:8px}nav{gap:0}.trigger{padding:0 7px}.group:last-child .menu{right:0;left:auto}main{margin-inline:10px}h1 span{width:104px;font-size:14px}h1 i{margin:0 6px}}
+@media(max-width:720px){.bar{display:block;height:93px;padding-top:10px}nav{height:55px}nav:before,.tabs b,.notice{display:none}section{height:calc(100dvh - 178px)}form{flex-wrap:wrap}input{width:140px}footer{gap:6px}.trigger{font-size:13px;padding:0 5px}.group:nth-child(3) .menu{left:auto;right:0}}
+</style>
+<header><span class="grid"></span><strong>物联网平台</strong><span class="box">工作台</span><span class="box">个性化配置</span><span class="search">⌕　搜索</span><span class="notice">消息　3</span>任务中心 ﹀<span class="avatar">管</span></header>
+<div class="tabs"><span>首页</span><span><button id="detailTab">边缘节点详情</button><b>×</b></span><span class="active"><button id="accessTab">边缘节点接入管理</button><b>×</b></span></div>
+<main hidden><div class="bar"><h1>贵州一区前置区<i>/</i><span id="title" aria-live="polite"></span></h1><nav aria-label="节点功能"></nav></div></main>
+<script>
+const groups=[
+ ['命令管理',['命令模块管理','模块编码 模块名称 模块ID 响应主题订阅模式 下发主题模板 响应主题模板 指令版本 创建时间 更新时间','CMD_01 设备控制 1001 默认 device/cmd device/reply V1 2026-12-01 2026-12-12'],['自定义命令主题','服务方法ID 命令响应MQTT主题 命令响应Kafka主题 是否同步命令 创建时间 更新时间','service_01 device/reply reply 是 2026-12-01 2026-12-12']],
+ ['监控',['客户端','客户端 ID 用户名 状态 IP地址 心跳 清除会话 会话过期间隔 连接时间','edge_client_01 demo01 在线 192.0.2.12 60s 是 0s 2026-12-16/09:10:20','edge_client_02 demo02 在线 192.0.2.13 60s 是 0s 2026-12-16/09:08:16','edge_client_03 demo03 在线 192.0.2.14 60s 否 300s 2026-12-16/08:53:10']],
+ ['集成',['规则','规则ID 输入 是否启用 备注 动作数量 更新时间','rule_01 device/data 是 设备数据上报 1 2026-12-12'],['Sources','名称 类型 状态 更新时间','source_01 MQTT 已连接 2026-12-12'],['动作（Sink）','名称 类型 状态 更新时间','sink_01 MQTT 已连接 2026-12-12']],
+ ['诊断工具',['日志追踪','名称 类型 条件 起止时间 状态 日志大小 Payload编码 Payload限制','trace_01 主题 device/data 09:10–09:40 已停止 0B Text 1024B']]
+];
+const nav=document.querySelector('nav'),titleText=document.querySelector('#title');
+let timer,opened;
+function toggle(group){
+ clearTimeout(timer);
+ for(const g of nav.children){
+  g.firstElementChild.setAttribute('aria-expanded',String(g===group));
+  g.lastElementChild.hidden=g!==group;
+ }
+ opened=group;
+}
+function panel([name,fields,...rows]){
+ const el=document.createElement('section'),cols=fields.replace('客户端 ID','客户端_ID').split(' ').map(x=>x.replace('_',' '));
+ el.hidden=true;
+ el.innerHTML='<form><label>'+cols[0]+'<input autocomplete="off" placeholder="请输入'+cols[0]+'"></label><button class="btn primary">查询</button><button class="btn" type="reset">重置</button></form><div class="list"><table><thead><tr>'+cols.map(c=>'<th>'+c+'</th>').join('')+'</tr></thead><tbody></tbody></table><div class="empty">暂无数据</div></div><footer><small></small><span class="box">20条/页　⌄</span><i>‹</i><em>1</em><i>›</i>前往 <div class="box">1</div> 页</footer>';
+ const form=el.querySelector('form');
+ function render(q){
+  const found=rows.filter(r=>r.split(' ')[0].includes(q.trim().toLowerCase()));
+  el.querySelector('tbody').innerHTML=found.map(r=>'<tr>'+r.split(' ').map(v=>'<td>'+(v==='在线'?'<span class="online">在线</span>':v.replace(/^(\d{4}-\d\d-\d\d)\//,'$1 '))+'</td>').join('')+'</tr>').join('');
+  el.querySelector('small').textContent='共 '+found.length+' 条';
+  el.querySelector('.empty').hidden=!!found.length;
+ }
+ form.onsubmit=e=>{e.preventDefault();render(form.querySelector('input').value)};
+ form.onreset=()=>render('');
+ render('');
+ document.querySelector('main').append(el);
+ return el;
+}
+for(const [category,...items] of groups){
+ const g=document.createElement('div');g.className='group';
+ g.innerHTML='<button class="trigger" aria-expanded="false">'+category+'</button><div class="menu" hidden></div>';
+ nav.append(g);
+ const trigger=g.firstElementChild,menu=g.lastElementChild;
+ g.onmouseenter=()=>toggle(g);
+ g.onmouseleave=()=>{timer=setTimeout(()=>toggle(null),160)};
+ trigger.onclick=()=>toggle(g);
+ trigger.onkeydown=e=>{if(e.key==='ArrowDown'){e.preventDefault();toggle(g);menu.firstElementChild.focus()}};
+ for(const item of items){
+  const btn=document.createElement('button'),view=panel(item);
+  btn.textContent=item[0];menu.append(btn);
+  btn.onclick=()=>{
+   document.querySelectorAll('section').forEach(el=>el.hidden=el!==view);
+   nav.querySelectorAll('button').forEach(b=>b.classList.toggle('current',b===btn||b===trigger));
+   titleText.textContent=item[0];
+   toggle(null);
+  }
+ }
+}
+document.addEventListener('pointerdown',e=>{if(!nav.contains(e.target))toggle(null)});
+document.addEventListener('focusin',e=>{if(opened&&!opened.contains(e.target))toggle(null)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&opened){opened.firstElementChild.focus();toggle(null)}});
+nav.querySelector('.menu button').click();
+</script>
+<style>
+.tabs button{background:none;line-height:28px}
+#access{margin:0 20px;height:calc(100dvh - 79px);display:flex;flex-direction:column;min-height:400px}
+#access form{flex-wrap:wrap;padding:20px 0 26px}
+#access label{margin:0}#access input{width:180px}
+select{font:inherit;color:inherit;background:white;border:none;height:32px;padding:0 10px}
+#access select{border-left:1px solid #d7dfed;margin-left:12px;min-width:116px}
+.tools{display:flex;margin-left:auto;gap:10px;flex-wrap:wrap}
+#access td{height:36px;border-right:1px solid var(--line)}
+#access tr:nth-child(even) td{background:#f1f5fa}
+#access th{position:sticky;top:0;z-index:1}
+#access tr>:last-child{position:sticky;right:0;box-shadow:-3px 0 6px #2038670a}
+#access td:last-child{background:white}#access th:last-child{z-index:2}
+#access tbody tr:hover td{background:#edf3ff}
+#access td button{padding:4px;color:var(--blue)}
+button:disabled{cursor:default;opacity:.55}
+dialog{width:min(510px,94vw);border:0;padding:0;border-radius:8px;color:inherit;box-shadow:0 14px 55px #14244a33}
+dialog::backdrop{background:#11204460}
+dialog h2,dialog aside{display:flex;align-items:center;padding:17px 24px;margin:0;border-bottom:1px solid var(--line);font-size:17px}
+dialog h2 button{margin-left:auto;font-size:22px;color:#8390a6}
+dialog button:focus{outline:none}
+dialog button:focus-visible{outline:2px solid #a9bdf5;outline-offset:1px;border-radius:4px}
+.dlg-form{display:grid;padding:24px 0 0;gap:18px}
+.dlg-form label{margin:0 26px;padding:0;display:grid;grid-template-columns:116px 1fr;border:0;text-align:right;gap:14px}
+.dlg-form input,.dlg-form select{width:100%;margin:0;min-width:0;border:1px solid #d7dfed;border-radius:4px;height:36px;padding:0 10px;background:#fff}
+.dlg-form input:focus,.dlg-form select:focus{border-color:var(--blue);outline:2px solid #2356ff17}
+.dlg-form input[type=checkbox]{appearance:none;width:40px;height:22px;border-radius:20px;background:#bcc6d5;cursor:pointer;border:0;padding:3px}
+.dlg-form input:checked{background:var(--blue)}
+.dlg-form input[type=checkbox]:before{content:"";display:block;width:16px;height:16px;background:white;border-radius:50%}
+.dlg-form input:checked:before{transform:translateX(18px)}
+.options{display:flex;align-items:center;gap:14px;margin:0 26px}
+.options>span{flex:0 0 116px;text-align:right}
+.options>div{display:flex;flex-wrap:wrap;gap:8px 30px}
+.options label{display:flex;gap:10px;margin:0;white-space:nowrap;cursor:pointer}
+dialog aside{justify-content:flex-end;gap:12px;font-size:14px;border-top:1px solid var(--line)}
+#config{width:min(720px,94vw)}
+#config .dlg-form label{margin:0 32px;gap:18px}
+#config .dlg-form{padding:26px 0 0;gap:20px}
+#config .options{margin:0 32px;gap:18px}
+#config aside{padding:17px 32px}
+#feedback{position:fixed;top:22px;left:50%;transform:translateX(-50%);background:#effaf4;color:#157952;padding:12px 24px;border:1px solid #bde7ce;border-radius:5px;z-index:5}
+/* 连接配置列表 */
+#configList{width:min(1480px,94vw);max-height:88dvh}
+#configList[open]{display:flex;flex-direction:column}
+.cfg-body{display:flex;flex-direction:column;flex:1;min-height:0;padding:0 24px}
+.cfg-filters{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:18px 0 4px;flex:none}
+.cfg-filters label{display:flex;align-items:center;flex:1 1 212px;min-width:0;max-width:280px;margin:0;border:1px solid #d7dfed;border-radius:4px;padding:0 0 0 10px;background:#fff;color:#455675;line-height:32px}
+.cfg-filters label:has(select){flex-basis:165px}
+.cfg-filters label:focus-within{border-color:var(--blue)}
+.cfg-filters input,.cfg-filters select{flex:1;width:auto;min-width:0;border:0;border-left:1px solid #d7dfed;border-radius:0;height:32px;margin-left:8px;padding:0 8px;background:#fff;font:inherit;color:inherit}
+.cfg-filters input:focus,.cfg-filters select:focus{outline:none}
+.cfg-filters select{padding:0 2px 0 8px}
+.cfg-tools{display:flex;align-items:center;gap:8px;margin-left:auto;flex:none}
+.cfg-tools .btn{padding:0 12px}
+.cfg-body .list{min-height:180px}
+.cfg-body th,.cfg-body td{border-right:1px solid var(--line);padding:0 16px}
+.cfg-body th:last-child,.cfg-body td:last-child{border-right:0}
+.cfg-body th{position:sticky;top:0;z-index:1}
+.cfg-body tr>:last-child{position:sticky;right:0;background:#fff;box-shadow:-3px 0 6px #2038670a}
+.cfg-body th:last-child{background:#f7f9fe;z-index:2}
+.cfg-body tr:nth-child(even) td{background:#f1f5fa}
+.cfg-body tbody tr:hover td{background:#edf3ff}
+.cfg-body td.path{max-width:280px;overflow:hidden;text-overflow:ellipsis}
+.cfg-body td button{padding:4px 6px;color:var(--blue)}
+.cfg-body td button.del{color:#e5484d}
+.flag{color:#8d9cb3}.flag:before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;margin-right:6px;vertical-align:1px}
+.flag.on{color:#129569}
+.pager{height:58px;gap:10px;padding:0;font-size:13px;color:#455675}
+.pager span{margin-right:0}
+.pager .total{margin-right:auto}
+.pager select{height:30px;border:1px solid #d7dfed;border-radius:4px;padding:0 6px;background:#fff;font-size:13px}
+.pager .pgs{display:flex;align-items:center;gap:4px}
+.pager .pgs button{min-width:30px;height:30px;border:1px solid #d7dfed;border-radius:4px;padding:0 6px;font-size:13px}
+.pager .pgs button.on{border-color:var(--blue);color:var(--blue);background:#eff4ff;font-weight:600}
+.pager .pgs button:disabled{opacity:.45;cursor:default}
+.pager .jump{display:flex;align-items:center;gap:6px}
+.pager .jump input{width:52px;height:30px;border:1px solid #d7dfed;border-radius:4px;text-align:center;padding:0 4px;margin:0;font-size:13px}
+#delDlg{width:min(420px,94vw)}
+#delDlg p{margin:22px 24px;line-height:1.7;color:#455675}
+#delDlg aside{border-bottom:0}
+.danger,.danger:hover{background:#e5484d;border-color:#e5484d;color:#fff}
+.danger:hover{background:#d93a3f}
+@media(max-width:720px){.cfg-filters label{flex-basis:100%;max-width:none}.cfg-tools{margin-left:0;width:100%;justify-content:flex-end}.pager{flex-wrap:wrap;height:auto;padding:10px 0}}
+</style>
+<div id="access">
+ <form id="filters">
+  <label>边缘节点名称<input placeholder="请输入边缘节点名称"></label>
+  <label>状态<select><option value="">请选择</option><option>在线</option><option>离线</option></select></label>
+  <label>部署节点<select><option value="">请选择节点</option></select></label>
+  <label>所属分区<select><option value="">请选择分区</option><option>Ⅰ区</option><option>Ⅲ区</option><option>Ⅳ区</option></select></label>
+  <div class="tools"><button class="btn primary">查询</button><button type="reset" class="btn">重置</button><button type="button" class="btn primary" disabled>新增边缘节点</button><button type="button" class="btn primary" id="connect">连接配置</button></div>
+ </form>
+ <div class="list"><table><thead><tr><th>边缘节点ID</th><th>边缘节点名称</th><th>当前状态</th><th>所属节点</th><th>所属分区</th><th>边缘服务API地址</th><th>边缘服务访问通道类型</th><th>创建时间</th><th>是否启用轻量化模式</th><th>操作</th></tr></thead><tbody></tbody></table><div class="empty" hidden>暂无数据</div></div>
+ <footer><small></small><span class="box">20条/页　⌄</span><i>‹</i><em>1</em><i>›</i></footer>
+</div>
+<dialog id="config" aria-labelledby="configTitle">
+ <h2 id="configTitle">新增连接配置<button aria-label="关闭">×</button></h2>
+ <form class="dlg-form" autocomplete="off">
+  <label>接口名称<input name="apiName" placeholder="请输入接口名称" required></label>
+  <label>接口路径<input name="path" placeholder="请输入接口路径" required></label>
+  <label>请求方法<select name="method" required><option value="">请选择请求方法</option><option>PUT</option><option>DELETE</option><option>GET</option><option>POST</option></select></label>
+  <label>接口类型<select name="kind" required><option value="">请选择接口类型</option><option>普通接口</option><option>文件下载</option><option>文件上传</option></select></label>
+  <div class="options" role="group" aria-labelledby="optionsTitle">
+   <span id="optionsTitle">配置选项</span>
+   <div>
+    <label>需要认证<input name="auth" type="checkbox" role="switch" checked></label>
+    <label>启用配置<input name="enabled" type="checkbox" role="switch" checked></label>
+   </div>
+  </div>
+  <aside><button class="btn" type="button">取消</button><button class="btn primary" type="submit">保存</button></aside>
+ </form>
+</dialog>
+<dialog id="configList" aria-labelledby="configListTitle">
+ <h2 id="configListTitle">连接配置<button aria-label="关闭">×</button></h2>
+ <div class="cfg-body">
+  <form id="cfgFilters" class="cfg-filters" autocomplete="off">
+   <label>接口名称<input name="name" placeholder="请输入接口名称" autofocus></label>
+   <label>接口路径<input name="path" placeholder="请输入接口路径"></label>
+   <label>请求方法<select name="method"><option value="">全部</option><option>PUT</option><option>DELETE</option><option>GET</option><option>POST</option></select></label>
+   <label>接口类型<select name="kind"><option value="">全部</option><option>普通接口</option><option>文件下载</option><option>文件上传</option></select></label>
+   <label>启用配置<select name="enabled"><option value="">全部</option><option value="1">开启</option><option value="0">关闭</option></select></label>
+   <div class="cfg-tools"><button class="btn primary" type="submit">查询</button><button class="btn" type="reset">重置</button><button class="btn primary" type="button" id="cfgAdd">新增</button></div>
+  </form>
+  <div class="list">
+   <table>
+    <thead><tr><th>接口编号</th><th>接口名称</th><th>接口路径</th><th>请求方法</th><th>接口类型</th><th>需要认证</th><th>启用配置</th><th>更新时间</th><th>操作</th></tr></thead>
+    <tbody></tbody>
+   </table>
+   <div class="empty" hidden>暂无数据</div>
+  </div>
+  <footer class="pager">
+   <span class="total">共 0 条</span>
+   <select class="size" aria-label="每页条数"><option value="10">10条/页</option><option value="20" selected>20条/页</option><option value="50">50条/页</option><option value="100">100条/页</option></select>
+   <div class="pgs" role="navigation" aria-label="分页"></div>
+   <span class="jump">前往<input type="number" min="1" value="1" aria-label="跳转页码">页</span>
+  </footer>
+ </div>
+</dialog>
+<dialog id="delDlg" aria-labelledby="delTitle">
+ <h2 id="delTitle">删除确认<button aria-label="关闭">×</button></h2>
+ <p id="delMsg"></p>
+ <aside><button class="btn" type="button" autofocus>取消</button><button class="btn danger" type="button">删除</button></aside>
+</dialog>
+<dialog id="credentials" aria-labelledby="authTitle">
+ <h2 id="authTitle">认证信息<button aria-label="关闭">×</button></h2>
+ <form class="dlg-form" autocomplete="off">
+  <label>认证账号<input name="user" placeholder="请输入认证账号" autocomplete="off"></label>
+  <label>认证密钥<input type="password" name="secret" placeholder="请输入认证密钥" autocomplete="new-password"></label>
+  <aside><button class="btn" type="button">取消</button><button class="btn primary" type="submit">保存</button></aside>
+ </form>
+</dialog>
+<div id="feedback" role="status" hidden></div>
+<script>
+(()=>{
+ const q=s=>document.querySelector(s),access=q('#access'),detail=q('main'),filters=q('#filters');
+ const nodes=[
+ ['52011100002171300000','贵州一区前置区','离线','贵州电网','Ⅰ区'],
+ ['44010002','广州三区前置区','在线','广州供电局','Ⅲ区'],
+ ['44030003','深圳四区前置区','在线','深圳供电局','Ⅳ区'],
+ ['46010004','海南一区前置区','离线','海南电网','Ⅰ区'],
+ ['53010005','云南一区前置区','在线','云南电网','Ⅰ区']
+ ];
+ let current=nodes[0],hideTimer;
+ function switchTab(list){
+  access.hidden=!list;detail.hidden=list;
+  q('#accessTab').parentNode.classList.toggle('active',list);
+  q('#detailTab').parentNode.classList.toggle('active',!list);
+  document.title='物联网平台 - '+(list?'边缘节点接入管理':'边缘节点详情');
+  toggle(null);
+ }
+ q('#accessTab').onclick=()=>switchTab(true);
+ q('#detailTab').onclick=()=>switchTab(false);
+ const saved=new Map(),toastMsg=q('#feedback');
+ function toast(text){
+  toastMsg.textContent=text;toastMsg.hidden=false;
+  clearTimeout(hideTimer);hideTimer=setTimeout(()=>toastMsg.hidden=true,1600);
+ }
+ function edit(id,key,node){
+  const dlg=q(id),form=dlg.querySelector('form'),data=saved.get(key);
+  form.reset();
+  const fields=[...form.querySelectorAll('[name]')];
+  if(data)for(const f of fields)f.value=data[f.name];
+  dlg.querySelectorAll('button:not([type=submit]):not(.primary)').forEach(b=>b.onclick=()=>dlg.close());
+  dlg.onclose=()=>form.reset();
+  form.onsubmit=e=>{
+   e.preventDefault();
+   saved.set(key,Object.fromEntries(fields.map(f=>[f.name,f.value])));
+   dlg.close();
+   toast('认证信息已保存');
+  };
+  dlg.showModal();fields[0].focus();
+ }
+ /* 连接配置列表 */
+ const configDlg=q('#config'),cfgForm=configDlg.querySelector('form'),listDlg=q('#configList'),cfgFilters=q('#cfgFilters');
+ const cfgBody=listDlg.querySelector('tbody'),cfgEmpty=listDlg.querySelector('.empty'),cfgTotal=listDlg.querySelector('.total'),cfgPages=listDlg.querySelector('.pgs'),cfgJump=listDlg.querySelector('.jump input'),cfgSize=listDlg.querySelector('.size');
+ const configs=[
+  ['设备状态查询','/api/v1/edge/device/status','GET','普通接口',true,true,'2026-12-16 09:42:10'],
+  ['设备注册','/api/v1/edge/device/register','POST','普通接口',true,true,'2026-12-16 09:15:36'],
+  ['设备注销','/api/v1/edge/device/unregister','DELETE','普通接口',true,true,'2026-12-15 17:20:08'],
+  ['遥测数据上报','/api/v1/edge/telemetry/report','POST','普通接口',true,true,'2026-12-15 16:08:51'],
+  ['遥测数据批量上报','/api/v1/edge/telemetry/batch','POST','普通接口',true,true,'2026-12-15 15:47:22'],
+  ['设备心跳上报','/api/v1/edge/device/heartbeat','PUT','普通接口',false,true,'2026-12-15 11:32:44'],
+  ['设备影子查询','/api/v1/edge/shadow/get','GET','普通接口',true,true,'2026-12-14 18:05:19'],
+  ['设备影子更新','/api/v1/edge/shadow/update','PUT','普通接口',true,true,'2026-12-14 17:56:03'],
+  ['设备属性设置','/api/v1/edge/device/property','PUT','普通接口',true,true,'2026-12-14 15:21:37'],
+  ['命令下发','/api/v1/edge/command/send','POST','普通接口',true,true,'2026-12-14 10:12:58'],
+  ['命令结果查询','/api/v1/edge/command/result','GET','普通接口',true,false,'2026-12-13 16:44:26'],
+  ['固件升级任务创建','/api/v1/edge/ota/task','POST','普通接口',true,true,'2026-12-13 14:19:05'],
+  ['固件升级包上传','/api/v1/edge/ota/package/upload','POST','文件上传',true,true,'2026-12-13 11:03:48'],
+  ['固件升级包下载','/api/v1/edge/ota/package/download','GET','文件下载',false,true,'2026-12-13 10:27:31'],
+  ['日志文件上传','/api/v1/edge/log/upload','POST','文件上传',true,false,'2026-12-12 17:38:12'],
+  ['日志文件下载','/api/v1/edge/log/download','GET','文件下载',true,true,'2026-12-12 16:55:40'],
+  ['拓扑关系查询','/api/v1/edge/topology/query','GET','普通接口',false,true,'2026-12-12 14:26:09'],
+  ['拓扑关系更新','/api/v1/edge/topology/update','PUT','普通接口',true,true,'2026-12-12 11:48:53'],
+  ['配置下发','/api/v1/edge/config/deploy','POST','普通接口',true,true,'2026-12-11 17:12:27'],
+  ['配置查询','/api/v1/edge/config/query','GET','普通接口',true,true,'2026-12-11 15:33:16'],
+  ['配置删除','/api/v1/edge/config/delete','DELETE','普通接口',true,false,'2026-12-11 10:41:02'],
+  ['证书上传','/api/v1/edge/cert/upload','POST','文件上传',true,true,'2026-12-10 16:22:45'],
+  ['证书吊销','/api/v1/edge/cert/revoke','DELETE','普通接口',true,true,'2026-12-10 14:09:33'],
+  ['节点状态上报','/api/v1/edge/node/status','PUT','普通接口',false,true,'2026-12-10 11:26:18'],
+  ['诊断日志导出','/api/v1/edge/diagnose/export','GET','文件下载',true,false,'2026-12-10 09:54:07'],
+  ['规则同步','/api/v1/edge/rule/sync','POST','普通接口',true,true,'2026-12-09 17:45:29']
+ ].map(([name,path,method,kind,auth,enabled,updated],i)=>({id:'IF-'+String(i+1).padStart(4,'0'),name,path,method,kind,auth,enabled,updated}));
+ let editing=null,page=1,size=20;
+ const pad2=n=>String(n).padStart(2,'0');
+ function nowText(){const d=new Date();return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())+' '+pad2(d.getHours())+':'+pad2(d.getMinutes())+':'+pad2(d.getSeconds())}
+ function flag(on){const s=document.createElement('span');s.className='flag'+(on?' on':'');s.textContent=on?'开启':'关闭';return s}
+ function filtered(){
+  const f=cfgFilters.elements;
+  return configs.filter(c=>c.name.toLowerCase().includes(f.name.value.trim().toLowerCase())&&c.path.toLowerCase().includes(f.path.value.trim().toLowerCase())&&(!f.method.value||c.method===f.method.value)&&(!f.kind.value||c.kind===f.kind.value)&&(!f.enabled.value||String(+c.enabled)===f.enabled.value));
+ }
+ function pageList(cur,pages){
+  if(pages<=7)return Array.from({length:pages},(_,i)=>i+1);
+  const s=Math.max(2,Math.min(cur-1,pages-4)),e=Math.min(pages-1,Math.max(cur+1,5)),out=[1];
+  if(s>2)out.push('…');
+  for(let i=s;i<=e;i++)out.push(i);
+  if(e<pages-1)out.push('…');
+  out.push(pages);
+  return out;
+ }
+ function renderConfigs(){
+  const rows=filtered(),pages=Math.max(1,Math.ceil(rows.length/size));
+  page=Math.min(page,pages);
+  cfgBody.replaceChildren();
+  for(const c of rows.slice((page-1)*size,page*size)){
+   const tr=cfgBody.insertRow();
+   [c.id,c.name,c.path,c.method,c.kind].forEach((v,i)=>{const td=tr.insertCell();td.textContent=v;if(i===2){td.className='path';td.title=v}});
+   tr.insertCell().append(flag(c.auth));
+   tr.insertCell().append(flag(c.enabled));
+   tr.insertCell().textContent=c.updated;
+   const op=tr.insertCell(),editBtn=document.createElement('button'),delBtn=document.createElement('button');
+   editBtn.type=delBtn.type='button';editBtn.textContent='修改';delBtn.textContent='删除';delBtn.className='del';
+   editBtn.onclick=()=>openConfig(c);
+   delBtn.onclick=()=>askDelete(c);
+   op.append(editBtn,delBtn);
+  }
+  cfgEmpty.hidden=rows.length>0;
+  cfgTotal.textContent='共 '+rows.length+' 条';
+  cfgPages.replaceChildren();
+  const addPage=(label,target,{on=false,disabled=false}={})=>{
+   const b=document.createElement('button');b.type='button';b.textContent=label;b.disabled=disabled;
+   if(on)b.className='on';
+   b.onclick=()=>{page=target;renderConfigs()};
+   cfgPages.append(b);
+  };
+  addPage('‹',page-1,{disabled:page===1});
+  for(const p of pageList(page,pages)){
+   if(p==='…'){const s=document.createElement('span');s.textContent='…';cfgPages.append(s)}
+   else addPage(p,p,{on:p===page});
+  }
+  addPage('›',page+1,{disabled:page===pages});
+  cfgJump.max=pages;cfgJump.value=page;
+ }
+ function openConfig(record){
+  editing=record||null;
+  cfgForm.reset();
+  q('#configTitle').firstChild.textContent=record?'修改连接配置':'新增连接配置';
+  if(record){
+   const el=cfgForm.elements;
+   el.apiName.value=record.name;el.path.value=record.path;el.method.value=record.method;el.kind.value=record.kind;
+   el.auth.checked=record.auth;el.enabled.checked=record.enabled;
+  }
+  configDlg.showModal();cfgForm.elements.apiName.focus();
+ }
+ const delDlg=q('#delDlg');let pending=null;
+ function askDelete(c){
+  pending=c;
+  q('#delMsg').textContent='确定删除接口「'+c.name+'（'+c.id+'）」吗？删除后不可恢复。';
+  delDlg.showModal();
+ }
+ cfgForm.onsubmit=e=>{
+  e.preventDefault();
+  const el=cfgForm.elements,data={name:el.apiName.value.trim(),path:el.path.value.trim(),method:el.method.value,kind:el.kind.value,auth:el.auth.checked,enabled:el.enabled.checked,updated:nowText()};
+  if(editing){Object.assign(editing,data);toast('连接配置已修改')}
+  else{
+   const max=configs.reduce((m,c)=>Math.max(m,+c.id.slice(3)),0);
+   configs.unshift({id:'IF-'+String(max+1).padStart(4,'0'),...data});
+   cfgFilters.reset();page=1;toast('连接配置已新增');
+  }
+  configDlg.close();renderConfigs();
+ };
+ configDlg.querySelectorAll('button:not([type=submit]):not(.primary)').forEach(b=>b.onclick=()=>configDlg.close());
+ configDlg.onclose=()=>{cfgForm.reset();editing=null};
+ delDlg.querySelector('h2 button').onclick=()=>delDlg.close();
+ delDlg.querySelector('aside .btn:not(.danger)').onclick=()=>delDlg.close();
+ delDlg.querySelector('.danger').onclick=()=>{
+  const i=configs.indexOf(pending);
+  if(i>-1)configs.splice(i,1);
+  delDlg.close();renderConfigs();toast('连接配置已删除');
+ };
+ cfgFilters.onsubmit=e=>{e.preventDefault();page=1;renderConfigs()};
+ cfgFilters.onreset=()=>setTimeout(()=>{page=1;renderConfigs()});
+ cfgSize.onchange=()=>{size=+cfgSize.value;page=1;renderConfigs()};
+ cfgJump.onchange=()=>{const v=Math.min(Math.max(1,Math.floor(+cfgJump.value)||1),+cfgJump.max||1);if(v!==page){page=v;renderConfigs()}};
+ cfgJump.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();cfgJump.blur()}};
+ q('#cfgAdd').onclick=()=>openConfig(null);
+ listDlg.querySelector('h2 button').onclick=()=>listDlg.close();
+ q('#connect').onclick=()=>{cfgFilters.reset();page=1;renderConfigs();listDlg.showModal()};
+ for(const n of nodes)filters.elements[2].add(new Option(n[3]));
+ function renderNodes(){
+  const body=access.querySelector('tbody');body.replaceChildren();
+  nodes.forEach((n,i)=>{
+   if(!n[1].includes(filters.elements[0].value.trim())||[1,2,3].some(j=>filters.elements[j].value&&filters.elements[j].value!==n[j+1]))return;
+   const row=body.insertRow();
+   for(const v of [...n,'https://edge-'+(i+1)+'.example',i?'直连通道':'安全隔离装置通道','2026-04-16',i?'启用':'不启用'])row.insertCell().textContent=v;
+   row.cells[2].style.color=n[2]==='在线'?'#098654':'#da4141';
+   const cell=row.insertCell();
+   cell.innerHTML='<button>详情</button><button disabled>修改</button><button disabled>删除</button><button>认证信息</button>';
+   cell.firstChild.onclick=()=>{
+    if(current!==n){
+     current=n;detail.querySelector('h1').firstChild.textContent=n[1];
+     detail.querySelectorAll('form').forEach(f=>f.reset());
+    }
+    nav.querySelector('.menu button').click();switchTab(false);
+   };
+   cell.lastChild.onclick=()=>edit('#credentials',n[0],n);
+  });
+  access.querySelector('small').textContent='共 '+body.rows.length+' 条';
+  access.querySelector('.empty').hidden=body.rows.length>0;
+ }
+ filters.onsubmit=e=>{e.preventDefault();renderNodes()};
+ filters.onreset=()=>queueMicrotask(renderNodes);
+ renderNodes();switchTab(true);
+})();
+</script></html>
