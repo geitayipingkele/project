@@ -133,6 +133,8 @@ dialog button:focus-visible{outline:2px solid #a9bdf5;outline-offset:1px;border-
 .dlg-form input:checked{background:var(--blue)}
 .dlg-form input[type=checkbox]:before{content:"";display:block;width:16px;height:16px;background:white;border-radius:50%}
 .dlg-form input:checked:before{transform:translateX(18px)}
+.dlg-form input:disabled{background:#f5f7fb;color:#a0abc0;cursor:not-allowed}
+.dlg-form label:has(input:disabled){color:#8d9cb3}
 .options{display:flex;align-items:center;gap:14px;margin:0 26px}
 .options>span{flex:0 0 116px;text-align:right}
 .options>div{display:flex;flex-wrap:wrap;gap:8px 30px}
@@ -249,6 +251,7 @@ dialog aside{justify-content:flex-end;gap:12px;font-size:14px;border-top:1px sol
 <dialog id="credentials" aria-labelledby="authTitle">
  <h2 id="authTitle">认证信息<button aria-label="关闭">×</button></h2>
  <form class="dlg-form" autocomplete="off">
+  <label>认证开关<input name="authEnabled" type="checkbox" role="switch"></label>
   <label>认证账号<input name="user" placeholder="请输入认证账号" autocomplete="off"></label>
   <label>认证密钥<input type="password" name="secret" placeholder="请输入认证密钥" autocomplete="new-password"></label>
   <aside><button class="btn" type="button">取消</button><button class="btn primary" type="submit">保存</button></aside>
@@ -284,16 +287,19 @@ dialog aside{justify-content:flex-end;gap:12px;font-size:14px;border-top:1px sol
   const dlg=q(id),form=dlg.querySelector('form'),data=saved.get(key);
   form.reset();
   const fields=[...form.querySelectorAll('[name]')];
-  if(data)for(const f of fields)f.value=data[f.name];
+  if(data)for(const f of fields)f[f.type==='checkbox'?'checked':'value']=data[f.name];
+  const sw=form.querySelector('[name=authEnabled]');
+  const sync=()=>{for(const n of ['user','secret'])form.elements[n].disabled=!sw.checked};
+  sw.onchange=sync;sync();
   dlg.querySelectorAll('button:not([type=submit]):not(.primary)').forEach(b=>b.onclick=()=>dlg.close());
   dlg.onclose=()=>form.reset();
   form.onsubmit=e=>{
    e.preventDefault();
-   saved.set(key,Object.fromEntries(fields.map(f=>[f.name,f.value])));
+   saved.set(key,Object.fromEntries(fields.map(f=>[f.name,f.type==='checkbox'?f.checked:f.value])));
    dlg.close();
    toast('认证信息已保存');
   };
-  dlg.showModal();fields[0].focus();
+  dlg.showModal();(sw.checked?form.elements.user:sw).focus();
  }
  /* 连接配置列表 */
  const configDlg=q('#config'),cfgForm=configDlg.querySelector('form'),listDlg=q('#configList'),cfgFilters=q('#cfgFilters');
